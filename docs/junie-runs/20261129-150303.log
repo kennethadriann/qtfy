@@ -1,0 +1,103 @@
+Junie 26.11.3 (4171.7) (pid=32697): log file: ~/.junie/logs/log-2026-11-29_150304-pid-32697.log
+Authenticated successfully
+[38;5;78m●[0m [1mvercel requires authorization[0m
+[38;5;247mMCP server 'vercel' requires authorization: state: PENDING_ACTION[0m
+[38;5;247mI'm checking the project's files to find the Python pipeline's entry point, since the injected Vercel Workflow skill doesn't apply to this codebase.[0m
+[38;5;78m●[0m [1mFound "{pipeline,tests}/**" [0m
+[38;5;247mpipeline/__init__.py[0m
+[38;5;247mpipeline/config.py[0m
+[38;5;247mpipeline/load.py[0m
+[38;5;247mpipeline/parse_feed.py[0m
+[38;5;247mtests/__init__.py[0m
+[38;5;247m...[0m
+[38;5;247m1 files more[0m
+[38;5;78m●[0m [1mOpened file[0m
+[38;5;247mmodels/30_round_state.sql[0m
+[38;5;247mThe round-state SQL file was opened.[0m
+[38;5;78m●[0m [1mListed directory[0m
+[38;5;247mMakefile[0m
+[38;5;247mThe Makefile was opened.[0m
+[38;5;247m! Running: [39;1msource .venv/bin/activate && python -c "import sklearn,numpy,duckdb,pyarrow;print(sklearn.__version__,numpy.__version__,duckdb.__version__,pyarrow.__version__)"; head -40 pipeline/load.py[0m
+[38;5;78m●[0m [1mOpened file[0m
+[38;5;247mpipeline/config.py[0m
+[38;5;247mThe configuration file was opened.[0m
+[38;5;78m●[0m [1mOpened file[0m
+[38;5;247mtests/test_parse_feed.py [1 - 111][0m
+[38;5;247mThe feed parser test file was opened.[0m
+[38;5;78m●[0m [1msource .venv/bin/activate && python -c "import sklearn,numpy,duckdb,pyarrow;print(sklearn.__version__,numpy.__version__,duckdb.__version__,pyarrow.__version__)"; head -40 pipeline/load.py[0m
+[38;5;241m| 1.9.1 2.5.5 2.0.1 26.0.1[0m
+[38;5;241m| ...[0m
+[38;5;241m| "round_players": [("series_id", S), ("session", I), ("game_id", S), ("round_num", I),[0m
+[38;5;241m| ("snapshot", S), ("at", T), ("team_id", S), ("team_side", S),[0m
+[38;5;247mThe installed versions of scikit-learn, NumPy, DuckDB, and PyArrow were printed, and the loading pipeline file was inspected.[0m
+[38;5;247mI've settled the design: the function will take a maps parameter, clip predicted probabilities to [1e-6, 1-1e-6], and write out-of-fold predictions and a metrics JSON, all tested on synthetic data. Next I'm setting up an in-memory DuckDB connection for the test, registering the pyarrow table, and creating the round-state table from it before writing the code.[0m
+[38;5;78m●[0m [1mEdited files[0m
+[38;5;247mCreated pipeline/winprob.py[0m
+[38;5;247mA win-probability modeling script was created to train and validate models, generate out-of-fold predictions, and save aggregate metrics.[0m
+[38;5;78m●[0m [1mEdited files[0m
+[38;5;247mUpdated Makefile[0m
+[38;5;247mThe Makefile now includes `winprob` in its `.PHONY` targets.[0m
+[38;5;78m●[0m [1mEdited files[0m
+[38;5;247mCreated tests/test_winprob.py[0m
+[38;5;247mA new unit test file was created to test win-probability features, training metrics, predictions, and sampling behavior using synthetic data.[0m
+[38;5;78m●[0m [1mEdited files[0m
+[38;5;247mUpdated Makefile[0m
+[38;5;247mA `winprob` target was added to the Makefile to run the pipeline’s win-probability module.[0m
+[38;5;247m! Running: [39;1msource .venv/bin/activate && python -m pytest -q tests 2>&1 | tail -20[0m
+[38;5;78m●[0m [1msource .venv/bin/activate && python -m pytest -q tests 2>&1 | tail -20[0m
+[38;5;241m| SELECT DISTINCT game_id, round_num FROM fct_round_state[0m
+[38;5;241m| ...[0m
+[38;5;241m| ERROR tests/test_winprob.py::test_metrics_json_aggregates_only - AttributeErr...[0m
+[38;5;241m| 1 failed, 10 passed, 4 errors in 5.91s[0m
+[38;5;247mThe test run completed with 10 tests passing, 1 failing, and 4 errors caused by an unavailable DuckDB method.[0m
+[38;5;247mI found that the two DuckDB test failures came from the removed fetch_arrow_table method, which was renamed to to_arrow_table in DuckDB 2.0. I'm now adding a small compatibility helper so the code works with both versions.[0m
+[38;5;78m●[0m [1mEdited files[0m
+[38;5;247mUpdated pipeline/winprob.py[0m
+[38;5;247mUpdated the row-loading queries to use a shared Arrow-fetch helper.[0m
+[38;5;247m! Running: [39;1msource .venv/bin/activate && python -m pytest -q tests 2>&1 | tail -8 && cd "$JUNIE_TMPDIR" && PYTHONPATH=~/proj/qtfy python -c "[0m
+[1mimport duckdb,sys; sys.path.insert(0,'~/proj/qtfy')[0m
+[1mfrom tests.test_winprob import synthetic_rows[0m
+[1mc=duckdb.connect('syn.duckdb'); t=synthetic_rows(); c.register('t',t); c.execute('CREATE OR REPLACE TABLE fct_round_state AS SELECT * FROM t'); c.close()" && PYTHONPATH=~/proj/qtfy python -m pipeline.winprob --db syn.duckdb --sample 200 --out m.json && rm -f syn.duckdb m.json[0m
+[38;5;78m●[0m [1msource .venv/bin/activate && python -m pytest -q tests 2>&1 | tail -8 && cd "$JUNIE_TMPDIR" && PYTHONPATH=~/proj/qtfy python -c "[0m
+[1mimport duckdb,sys; sys.path.insert(0,'~/proj/qtfy')[0m
+[1mfrom tests.test_winprob import synthetic_rows[0m
+[1mc=duckdb.connect('syn.duckdb'); t=synthetic_rows(); c.register('t',t); c.execute('CREATE OR REPLACE TABLE fct_round_state AS SELECT * FROM t'); c.close()" && PYTHONPATH=~/proj/qtfy python -m pipeline.winprob --db syn.duckdb --sample 200 --out m.json && rm -f syn.duckdb m.json[0m
+[38;5;241m| =============================== warnings summary ===============================[0m
+[38;5;241m| ...[0m
+[38;5;241m| main     log_loss=0.5836 brier=0.2002 auc=0.7625 ece=0.0683 (n=350, series=12)[0m
+[38;5;241m| oof main log_loss=0.5734 -> fct_winprob, metrics -> m.json[0m
+[38;5;247mAll 15 tests passed, and the win-probability pipeline completed on 200 sample rounds, producing metrics with two warnings.[0m
+[38;5;78m●[0m [1mEdited files[0m
+[38;5;247mUpdated ~/proj/qtfy/pipeline/winprob.py[0m
+[38;5;247mThe Arrow helper was updated to create a DuckDB relation and fetch its Arrow table.[0m
+[38;5;247mAll 15 tests pass and the CLI runs end to end on a temporary database, after I added an Arrow helper that falls back to the older accessor when needed. Next, I'm switching the query to the native `to_arrow_table` call, with the older `.arrow` accessor as a fallback, which should also clear DuckDB's extra-copy warning.[0m
+[38;5;247m! Running: [39;1mcd ~/proj/qtfy && source .venv/bin/activate && python -m pytest -q tests 2>&1 | tail -5; git status --short[0m
+[38;5;78m●[0m [1mcd ~/proj/qtfy && source .venv/bin/activate && python -m pytest -q tests 2>&1 | tail -5; git status --short[0m
+[38;5;241m| ...............                                                          [100%][0m
+[38;5;241m| ...[0m
+[38;5;241m| ?? pipeline/winprob.py[0m
+[38;5;241m| ?? tests/test_winprob.py[0m
+[38;5;247mAll 15 tests passed. Several files are modified or untracked.[0m
+[38;5;78m●[0m [1mTASK RESULT[0m
+[38;5;247mI added the round win-probability model in `pipeline/winprob.py` with tests in `tests/test_winprob.py`. `source .venv/bin/activate && python -m pytest -q tests` exits 0 (15 passed: your existing tests plus 7 new ones). I never touched `build/qtfy.duckdb`, `build/stage` or the starter repo; everything ran on synthetic data.[0m
+[38;5;247m### Changes[0m
+[38;5;247m- **`pipeline/winprob.py`**: implements the spec as written, with these choices of mine:[0m
+[38;5;247m  - `feature_matrix` takes `maps` as a second argument (the spec's signature only had the data). It accepts a pyarrow table or a dataframe-like object.[0m
+[38;5;247m  - Loadout features are named `att_alive_loadout_k` / `def_alive_loadout_k` (values divided by 1000).[0m
+[38;5;247m  - The ECE helper and the calibration table use 10 equal-width bins. Empty bins report `null` means.[0m
+[38;5;247m  - `fct_winprob` is written from a registered pyarrow table, not row by row.[0m
+[38;5;247m- **Extra API**: `fit_main` / `fit_baseline` are separate functions so the monotonicity test can reach the main model.[0m
+[38;5;247m- **Metrics JSON**: besides what you asked for, it also has `n_rounds`, `base_rate`, `main_n_iter`, the feature names and the out-of-fold metrics for the main model. Everything is aggregate; there are no event ids.[0m
+[38;5;247m- **DuckDB 2.0**: `fetch_arrow_table` no longer exists there, so the code uses `con.sql(q).to_arrow_table()` and falls back to `.arrow()` on older versions.[0m
+[38;5;247m- **`tests/test_winprob.py`**: 3000 synthetic rows across 60 series in an in-memory DuckDB, with the label drawn from a logistic function of `alive_diff` and `post_plant`. It covers each case you listed, plus an extra test that `--sample` picks whole rounds.[0m
+[38;5;247m- **Makefile**: added a `winprob` target running `$(PY) -m pipeline.winprob`.[0m
+[38;5;247m### Verification[0m
+[38;5;247m- The CLI also ran end to end on a temporary synthetic DuckDB file with `--sample 200`, and printed the metrics summary. I deleted the temp files afterwards.[0m
+[38;5;247m- On that synthetic run the main model scored worse than the baseline on the held-out series (log loss 0.584 vs 0.556). That's expected: the fake label is a linear logistic function, which suits the baseline.[0m
+[38;5;247m### Notes[0m
+[38;5;247m- Predicted probabilities are clipped to [1e-6, 1−1e-6] so `p_att` is always strictly inside (0,1) and log loss stays finite.[0m
+[38;5;247m- `docs/AI_WORKFLOW_LOG.md` is modified and `docs/junie-runs/20261129-150303.log` is new in git status; I didn't edit or create either. Nothing was committed.[0m
+[38;5;247m# FILES[0m
+[38;5;247mCreated ~/proj/qtfy/pipeline/winprob.py[0m
+[38;5;247mCreated tests/test_winprob.py[0m
+[38;5;247mUpdated Makefile[0m

@@ -1,6 +1,6 @@
 PY := .venv/bin/python
 
-.PHONY: setup data build export test app check-license
+.PHONY: setup data build winprob export test app check-license
 
 setup:
 	python3 -m venv .venv && .venv/bin/pip install -r requirements.txt
@@ -17,6 +17,9 @@ check-license:
 
 build:
 	$(PY) -m pipeline.load
+
+winprob:
+	$(PY) -m pipeline.winprob
 
 export:
 	$(PY) -m export.run

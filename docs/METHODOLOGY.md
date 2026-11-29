@@ -86,3 +86,22 @@ Every card answers three questions: **the habit**, **does it matter**, and **wha
 **Why most cards say "no real effect".** About 1 in 10 well-sampled habit cells shows a league-wide effect of ≥ 1 pp that is clearly non-zero. Lengthening the window does not change that: significant cells were 429 / 420 / 432 at 10 / 20 / 30 s, while the median standard error grew 1.8 → 2.5 → 3.0 pp. The 10-second window stays. Saying "don't over-prepare for it" is a real, useful scouting answer.
 
 **Landing view.** The export picks a main-VCT opponent, map and side whose top card has a real effect (`index.json → featured`).
+
+
+## Tells spike (review #2, step 1, `analysis/tells_spike.py`)
+**Question:** does a team's early utility (first 25 s) reveal its hidden setup?
+- Defense setup: site with ≥ 3 alive defenders 30 s after barriers drop (52% of rounds are "spread").
+- Attack setup: plant site (32% of rounds have no plant).
+- Tell: P(setup | cue) ≥ 60% and ≥ 25 points above P(setup | no cue), n ≥ 8 cue rounds.
+
+**Backtest** (learn on each team's older 70% of games, test on its newer 30%):
+
+| | Claimed on train | Hit on newer games | Same setup anyway (base rate) |
+|---|---|---|---|
+| Attack tells | 66–72% | **51%** | 33–35% |
+| Defense tells | 65–66% | 15–30% | 20–29% |
+
+- **Attack tells are real**: about +16 points over the base rate on unseen matches. But in-sample claims are ~20 points too high, so displayed probabilities must be shrunk.
+- **Defense tells do not replicate**: no better than the base rate.
+- Coverage is low: a learned tell fires in ~4% of team-rounds.
+- Per-tell counters have 3–9 rounds per option: too few to claim.

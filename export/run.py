@@ -1,0 +1,223 @@
+"""Aggregate export for the app: build/qtfy.duckdb -> app/data/*.json.
+
+LICENSE RULE: only aggregates leave the DB (team × map × side × ability × zone or coarser).
+No event/game/series ids, round numbers, timestamps, player ids or per-round rows are exported.
+
+    python -m export.run [--db build/qtfy.duckdb] [--out app/data] [--min-team-rounds 100]
+"""
+from __future__ import annotations
+
+import argparse
+import datetime as dt
+import decimal
+import json
+import math
+import pathlib
+import shutil
+
+import duckdb
+
+from export.insights import top_insights
+
+ROOT = pathlib.Path(__file__).resolve().parent.parent
+ASSETS_MAPS = ROOT / "assets" / "maps"
+DEFAULT_DB = ROOT / "build" / "qtfy.duckdb"
+DEFAULT_OUT = ROOT / "app" / "data"
+
+MIN_CELL_ROUNDS_PLAYED = 8
+MIN_CELL_ROUNDS_WITH_CAST = 5
+SIDES = ("attacker", "defender")
+
+CELL_FIELDS = [
+    "ability", "agent", "zone", "rounds_played", "rounds_with_cast", "casts",
+    "usage_rate", "usage_shrunk", "league_usage_rate", "usage_z",
+    "league_impact", "league_impact_se", "league_rounds_with_cast",
+    "impact", "impact_ci_lo", "impact_ci_hi", "win_rate_with", "win_rate_without",
+    "usage_confidence", "usage_edge_confidence", "league_impact_confidence", "impact_confidence",
+]
+# Team files are columnar ({"cols": [...], "rows": [[...]]}) and omit league_* fields, which live
+# once in league.json, so the app ships ~4x less JSON.
+TEAM_CELL_FIELDS = [
+    "ability", "agent", "zone", "rounds_played", "rounds_with_cast", "casts",
+    "usage_rate", "league_usage_rate", "usage_z",
+    "impact", "impact_ci_lo", "impact_ci_hi", "win_rate_with", "win_rate_without",
+    "usage_confidence", "usage_edge_confidence", "impact_confidence",
+]
+LEAGUE_FIELDS = [
+    "ability", "agent", "zone", "league_impact", "league_impact_se",
+    "league_rounds_with_cast", "league_usage_rate", "league_impact_confidence",
+]
+FORBIDDEN_KEYS = {"event_id", "game_id", "round_num", "series_id", "player_id", "occurred_at"}
+
+
+def clean(obj):
+    """Round floats to 4 decimals, NaN/inf -> None, Decimal -> float, recursively."""
+    if isinstance(obj, dict):
+        return {k: clean(v) for k, v in obj.items()}
+    if isinstance(obj, (list, tuple)):
+        return [clean(v) for v in obj]
+    if isinstance(obj, bool) or obj is None or isinstance(obj, (int, str)):
+        return obj
+    if isinstance(obj, decimal.Decimal):
+        obj = float(obj)
+    if isinstance(obj, float):
+        return round(obj, 4) if math.isfinite(obj) else None
+    return obj
+
+
+def _rows(con, sql: str, params=None) -> list[dict]:
+    cur = con.execute(sql, params or [])
+    cols = [d[0] for d in cur.description]
+    return [dict(zip(cols, r)) for r in cur.fetchall()]
+
+
+def _write_json(path: pathlib.Path, obj) -> pathlib.Path:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(json.dumps(clean(obj), separators=(",", ":"), ensure_ascii=False), encoding="utf-8")
+    return path
+
+
+def _assert_no_forbidden(obj, where: str) -> None:
+    if isinstance(obj, dict):
+        bad = FORBIDDEN_KEYS & obj.keys()
+        if bad:
+            raise ValueError(f"license guard: forbidden keys {sorted(bad)} in {where}")
+        for v in obj.values():
+            _assert_no_forbidden(v, where)
+    elif isinstance(obj, list):
+        for v in obj:
+            _assert_no_forbidden(v, where)
+
+
+def export(con, out: pathlib.Path, min_team_rounds: int = 100,
+           assets_dir: pathlib.Path = ASSETS_MAPS) -> dict:
+    out = pathlib.Path(out)
+    out.mkdir(parents=True, exist_ok=True)
+    written: list[pathlib.Path] = []
+
+    maps = _rows(con, """
+        SELECT map, n_series, n_rounds FROM ref_maps WHERE in_scope ORDER BY map""")
+    in_scope_maps = [m["map"] for m in maps]
+
+    ev = con.execute("""
+        SELECT count(DISTINCT series_id), count(DISTINCT game_id),
+               count(DISTINCT (game_id, round_num))
+        FROM fct_team_rounds""").fetchone()
+
+    abilities = {r["ability"]: r["agent"] for r in _rows(
+        con, "SELECT ability, agent FROM ref_ability_agent ORDER BY ability")}
+
+    teams = _rows(con, """
+        SELECT tr.team_id, coalesce(any_value(t.team_name), tr.team_id::VARCHAR) AS team_name,
+               count(*) AS rounds
+        FROM fct_team_rounds tr LEFT JOIN dim_teams t USING (team_id)
+        GROUP BY tr.team_id HAVING count(*) >= ?
+        ORDER BY rounds DESC, tr.team_id""", [min_team_rounds])
+    team_ids = [t["team_id"] for t in teams]
+
+    team_maps: dict = {tid: [] for tid in team_ids}
+    for r in _rows(con, """
+        SELECT tr.team_id, tr.map, count(*) AS rounds,
+               count(*) FILTER (WHERE side = 'attacker') AS attack_rounds,
+               count(*) FILTER (WHERE side = 'defender') AS defense_rounds,
+               avg(won::INT) AS win_rate
+        FROM fct_team_rounds tr JOIN ref_maps m ON m.map = tr.map AND m.in_scope
+        GROUP BY tr.team_id, tr.map ORDER BY tr.team_id, rounds DESC, tr.map"""):
+        if r["team_id"] in team_maps:
+            team_maps[r.pop("team_id")].append(r)
+
+    cells_by_team: dict = {tid: [] for tid in team_ids}
+    for r in _rows(con, f"""
+        SELECT u.team_id, u.map, u.side, {', '.join('u.' + f for f in CELL_FIELDS)}
+        FROM mart_utility_impact u JOIN ref_maps m ON m.map = u.map AND m.in_scope
+        WHERE u.rounds_played >= ? AND u.rounds_with_cast >= ?
+        ORDER BY u.team_id, u.map, u.side, u.ability, u.zone""",
+                   [MIN_CELL_ROUNDS_PLAYED, MIN_CELL_ROUNDS_WITH_CAST]):
+        if r["team_id"] in cells_by_team:
+            cells_by_team[r["team_id"]].append(r)
+
+    teams_dir = out / "teams"
+    if teams_dir.exists():
+        for old in teams_dir.glob("*.json"):
+            old.unlink()
+
+    index_teams = []
+    for t in teams:
+        tid, name = t["team_id"], t["team_name"]
+        index_teams.append({**t, "maps": team_maps[tid]})
+        maps_out = {}
+        for tm in team_maps[tid]:
+            mp = tm["map"]
+            mcells = [c for c in cells_by_team[tid] if c["map"] == mp]
+            sides = {s: {"cols": TEAM_CELL_FIELDS,
+                         "rows": [[c[f] for f in TEAM_CELL_FIELDS] for c in mcells if c["side"] == s]}
+                     for s in SIDES}
+            maps_out[mp] = {"rounds": tm["rounds"], "sides": sides,
+                            "insights": top_insights(mcells, name, mp)}
+        doc = {"team_id": tid, "team_name": name, "maps": maps_out}
+        _assert_no_forbidden(doc, f"teams/{tid}.json")
+        written.append(_write_json(teams_dir / f"{tid}.json", doc))
+
+    index = {
+        "generated_at": dt.datetime.now(dt.timezone.utc).isoformat(timespec="seconds"),
+        "evidence": {"series": ev[0], "games": ev[1], "rounds": ev[2]},
+        "maps": maps,
+        "abilities": abilities,
+        "teams": index_teams,
+    }
+    _assert_no_forbidden(index, "index.json")
+    written.append(_write_json(out / "index.json", index))
+
+    league: dict = {}
+    for r in _rows(con, f"""
+        SELECT u.map, u.side, u.ability, u.zone, any_value(u.agent) AS agent,
+               any_value(u.league_impact) AS league_impact,
+               any_value(u.league_impact_se) AS league_impact_se,
+               any_value(u.league_rounds_with_cast) AS league_rounds_with_cast,
+               any_value(u.league_usage_rate) AS league_usage_rate,
+               any_value(u.league_impact_confidence) AS league_impact_confidence
+        FROM mart_utility_impact u JOIN ref_maps m ON m.map = u.map AND m.in_scope
+        WHERE u.zone <> 'ALL'
+        GROUP BY u.map, u.side, u.ability, u.zone
+        ORDER BY u.map, u.side, u.ability, u.zone"""):
+        league.setdefault(r["map"], {}).setdefault(r["side"], []).append(
+            {f: r[f] for f in LEAGUE_FIELDS})
+    _assert_no_forbidden(league, "league.json")
+    # one file per map so the app only fetches the map in view
+    if (out / "league.json").exists():
+        (out / "league.json").unlink()
+    for mp, sides in league.items():
+        written.append(_write_json(out / "league" / f"{mp}.json", sides))
+
+    src_index = assets_dir / "maps_index.json"
+    if src_index.exists():
+        shutil.copyfile(src_index, out / "maps.json")
+        written.append(out / "maps.json")
+    for mp in in_scope_maps:
+        png = assets_dir / f"{mp}.png"
+        if png.exists():
+            dst = out / "minimaps" / f"{mp}.png"
+            dst.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copyfile(png, dst)
+            written.append(dst)
+
+    total_bytes = sum(p.stat().st_size for p in written)
+    return {"teams": len(teams), "files": len(written), "mb": total_bytes / 1e6}
+
+
+def main(argv: list[str] | None = None) -> None:
+    ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    ap.add_argument("--db", default=str(DEFAULT_DB))
+    ap.add_argument("--out", default=str(DEFAULT_OUT))
+    ap.add_argument("--min-team-rounds", type=int, default=100)
+    args = ap.parse_args(argv)
+    con = duckdb.connect(args.db, read_only=True)
+    try:
+        s = export(con, pathlib.Path(args.out), args.min_team_rounds)
+    finally:
+        con.close()
+    print(f"export: {s['teams']} teams, {s['files']} files, {s['mb']:.2f} MB -> {args.out}")
+
+
+if __name__ == "__main__":
+    main()

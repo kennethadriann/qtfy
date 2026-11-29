@@ -1,0 +1,82 @@
+Junie 26.11.3 (4171.7) (pid=33448): log file: ~/.junie/logs/log-2026-11-29_151507-pid-33448.log
+Authenticated successfully
+[38;5;78m●[0m [1mvercel requires authorization[0m
+[38;5;247mMCP server 'vercel' requires authorization: state: PENDING_ACTION[0m
+[38;5;247mI'm reading the verification skill that the hook pointed to, even though it seems aimed at the dev server and browser flow, so I can judge whether it applies to this task.[0m
+[38;5;78m●[0m [1mRead skill[0m
+[38;5;247mverification[0m
+[38;5;78m●[0m [1mFound "{export,tests,assets,app,pipeline,scripts}/**" [0m
+[38;5;247mapp/data/.gitkeep[0m
+[38;5;247mapp/data/winprob_metrics.json[0m
+[38;5;247massets/maps/.gitkeep[0m
+[38;5;247massets/maps/abyss.png[0m
+[38;5;247massets/maps/ascent.png[0m
+[38;5;247m...[0m
+[38;5;247m24 files more[0m
+[38;5;78m●[0m [1mOpened file[0m
+[38;5;247mmodels/60_mart_utility.sql[0m
+[38;5;247mThe model file was opened.[0m
+[38;5;247m! Running: [39;1mhead -c 1500 assets/maps/maps_index.json; echo; head -c 600 assets/maps/maps.json; echo; cat Makefile; cat pipeline/config.py | head -40; head -30 tests/test_winprob.py; cat export/__init__.py[0m
+[38;5;78m●[0m [1mhead -c 1500 assets/maps/maps_index.json; echo; head -c 600 assets/maps/maps.json; echo; cat Makefile; cat pipeline/config.py | head -40; head -30 tests/test_winprob.py; cat export/__init__.py[0m
+[38;5;241m| [[0m
+[38;5;241m| ...[0m
+[38;5;241m| mp = MAPS[s % len(MAPS)] if s % 10 else "unknown_map"[0m
+[38;5;241m| for r in range(1, ROUNDS_PER_SERIES + 1):[0m
+[38;5;247mThe command completed successfully and displayed portions of the map data, build configuration, pipeline configuration, tests, and export module.[0m
+[38;5;247mI've settled the export design: half-up rounding for percentage-point figures, a read-only database pull for in-scope teams and maps, a team index and league file, and clearing stale team JSON before writing. Next, I'm testing the export on an in-memory DuckDB with a high team-round threshold to confirm the team files are filtered correctly, and then I'll write insights.py.[0m
+[38;5;247m! Running: [39;1msource .venv/bin/activate && python -c "import duckdb,sys;print(duckdb.__version__, sys.version)"; python -c "import pandas" ; grep -n "connect" pipeline/*.py | head; cat .gitignore[0m
+[38;5;78m●[0m [1msource .venv/bin/activate && python -c "import duckdb,sys;print(duckdb.__version__, sys.version)"; python -c "import pandas" ; grep -n "connect" pipeline/*.py | head; cat .gitignore[0m
+[38;5;241m| 2.0.1 3.15.0 (main, Oct  9 2026, 11:16:41) [Clang 21.0.0 (clang-2100.3.34.2)][0m
+[38;5;241m| ...[0m
+[38;5;241m| # --- Junie local state ---[0m
+[38;5;241m| .junie/cache/[0m
+[38;5;247mDuckDB is installed and the pipeline uses it, but importing pandas failed because it is not installed.[0m
+[38;5;78m●[0m [1mEdited files[0m
+[38;5;247mCreated export/insights.py[0m
+[38;5;247mCreated a module that formats usage insights from aggregate data, including confidence indicators, evidence, and ranked team-specific overuse insights.[0m
+[38;5;78m●[0m [1mEdited files[0m
+[38;5;247mCreated export/run.py[0m
+[38;5;247mCreated the aggregate export script, including safeguards against exporting restricted identifiers and support for generating team, league, and map data.[0m
+[38;5;247mI've settled on applying a generic rounding step to evidence floats across the whole run output, and I've confirmed that the mart's usage_rate comes back as a double with Decimal values converted during cleaning. I checked that team ids and the index spread are fine as they are, and I'm now going to write a CLI test that runs main() against a synthetic file database in tmp_path instead of the real one.[0m
+[38;5;78m●[0m [1mEdited files[0m
+[38;5;247mCreated tests/test_export.py[0m
+[38;5;247mA new test file was created with synthetic-data coverage for export insights, generated outputs, filtering, and CLI behavior.[0m
+[38;5;247m! Running: [39;1msource .venv/bin/activate && python -m pytest -q tests 2>&1 | tail -30[0m
+[38;5;78m●[0m [1mEdited files[0m
+[38;5;247mUpdated tests/test_export.py[0m
+[38;5;247mThe export test now checks that `league.json` and `teams/t1.json` use compact JSON formatting.[0m
+[38;5;78m●[0m [1msource .venv/bin/activate && python -m pytest -q tests 2>&1 | tail -30[0m
+[38;5;241m| ..............................                                           [100%][0m
+[38;5;241m| 30 passed in 2.49s[0m
+[38;5;247mAll 30 tests passed.[0m
+[38;5;247m! Running: [39;1mgit status --short[0m
+[38;5;78m●[0m [1mgit status --short[0m
+[38;5;241m| M docs/AI_WORKFLOW_LOG.md[0m
+[38;5;241m| ...[0m
+[38;5;241m| ?? export/run.py[0m
+[38;5;241m| ?? tests/test_export.py[0m
+[38;5;247mGit status shows one modified file and four untracked files.[0m
+[38;5;78m●[0m [1mTASK RESULT[0m
+[38;5;247mI built the aggregate export layer in three new files: `export/insights.py`, `export/run.py` and `tests/test_export.py`. `source .venv/bin/activate && python -m pytest -q tests` exits 0, with 30 tests passing. The tests only ran on synthetic data; I never ran the real export.[0m
+[38;5;247m### Changes[0m
+[38;5;247m- **`export/insights.py`**: pure functions only, no database access. `label`, `pct`, `pp`, `CONF`, `usage_insight` and `top_insights` follow your spec, and the insight and advice text match your templates exactly.[0m
+[38;5;247m  - `top_insights` keeps one insight per (ability, side). Ties sort by (ability, zone), with side as a final tie-break.[0m
+[38;5;247m  - `pp` prints `+0.0 pp` (never `-0.0 pp`) when a value rounds to zero.[0m
+[38;5;247m- **`export/run.py`**: the CLI writes `index.json`, `teams/{team_id}.json`, `league.json`, `maps.json` and `minimaps/{map}.png` for in-scope maps, then prints a one-line summary.[0m
+[38;5;247m  - It opens the database read-only, rounds floats to 4 decimals, turns NaN into null, and writes compact UTF-8 JSON.[0m
+[38;5;247m  - Exported cells include the `zone == 'ALL'` rollup rows; insights and `league.json` exclude them.[0m
+[38;5;247m  - Every JSON document is checked for the forbidden keys (event_id, game_id, round_num, series_id, player_id, occurred_at) before it is written; the export fails if one is found.[0m
+[38;5;247m  - It deletes old `teams/*.json` files before writing, so teams that drop below the round threshold don't leave stale files. Other files in `app/data`, such as `winprob_metrics.json`, are left alone.[0m
+[38;5;247m- **`tests/test_export.py`**: covers the `label`/`pct`/`pp` edge cases and exact attacker and defender text, with and without the league-impact clause.[0m
+[38;5;247m  - It also checks `top_insights` filtering, the one-per-(ability, side) rule and that the order doesn't depend on input order.[0m
+[38;5;247m  - Export tests run on a synthetic DuckDB with the mart's columns. They cover the files written, the output contents, the cell filters, a recursive scan for forbidden keys, `--min-team-rounds`, and the CLI (run against a synthetic file in `tmp_path`).[0m
+[38;5;247m### Verification[0m
+[38;5;247m- The full test suite passes: 30 tests.[0m
+[38;5;247m### Notes[0m
+[38;5;247m- Minimaps are copied from `assets/maps/{map}.png`, so this assumes map names in `ref_maps` match those file names (e.g. `ascent`).[0m
+[38;5;247m- The Makefile and other existing files are unchanged and nothing is committed. The changes under `docs/` (`AI_WORKFLOW_LOG.md` and a new `junie-runs` log) appear to come from the run script, not from me.[0m
+[38;5;247m- The real export is yours to run: `python -m export.run`.[0m
+[38;5;247m# FILES[0m
+[38;5;247mCreated export/insights.py[0m
+[38;5;247mCreated export/run.py[0m
+[38;5;247mCreated tests/test_export.py[0m

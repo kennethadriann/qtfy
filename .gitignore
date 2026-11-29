@@ -1,0 +1,39 @@
+# --- Claude Code project rules (local only, never committed) ---
+CLAUDE.md
+claude.md
+.claude/
+
+# --- GRID data license: never commit raw or derived data ---
+data/
+build/
+*.duckdb
+*.duckdb.wal
+*.jsonl
+*.jsonl.zst
+*.zst
+*.parquet
+*.csv
+*.arrow
+*.feather
+# Aggregates for the app are the one exception (review every file before committing)
+!app/data/
+!app/data/**
+
+# --- Python ---
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+.ruff_cache/
+
+# --- Node / app ---
+node_modules/
+dist/
+.vercel/
+
+# --- IDE / OS ---
+.idea/
+.DS_Store
+
+# --- Junie local state ---
+.junie/cache/

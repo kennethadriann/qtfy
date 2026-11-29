@@ -34,8 +34,33 @@ Calibration: predicted vs observed win rate agrees within ~2 pts in every decile
 
 **Downstream use:** `fct_winprob` holds a 5-fold *out-of-fold* prediction for every state (grouped by series), so utility-impact deltas are never computed from in-sample predictions. Per the data license, the model is used only inside this project during the hackathon.
 
-## Utility impact score
-_TBD (Week 3)._ Δ win probability in the ~10 s after a cast vs. matched situations without that cast.
+## Zones
+Cast positions (supplement 3D position when available, else GRID caster position) are mapped to the nearest valorant-api callout (`models/40_zones.sql`; median distance 7.9 m). For damaging utility, victim positions give a landing-zone proxy (`fct_ability_hits`). Non-damaging utility has no landing point in the data, so zones read as **"cast from"**.
 
-## Confidence labels
-_TBD._ 🟢 solid / 🟡 maybe / 🔴 too few rounds — thresholds on sample size and interval width.
+## Utility impact score (`models/50_utility_impact.sql`)
+For each live-phase cast (1,016,128 casts):
+
+- **Δ10** = caster-team win probability 10 s after the cast − at the cast (ASOF join on out-of-fold WP; if the round ends inside the window the result 1/0 is used).
+- **Expected Δ10** = mean Δ10 of *non-cast* moments in the same context: map × attackers alive × defenders alive × spike planted × 15 s time bucket. Thin map buckets (<1,000 states) fall back to the all-maps bucket.
+- **Impact** = Δ10 − expected Δ10.
+
+This removes the classic confound: retake utility *looks* bad in raw win rates because those rounds were already being lost. Example: Astra Stars, raw −0.51 pp → adjusted −0.19 pp. Context baselines are ≈0 on every well-covered map (|E[Δ10]| ≤ 0.02 at 5v5 round start), a check that the WP model is unbiased over time. Summit (3 series) failed this check (+0.12) and is excluded (maps need ≥ 20 series).
+
+## What is measurable (and what is not)
+Team × map × side × ability × zone cells (`models/60_mart_utility.sql`). Uncertainty is clustered by round. Comparing the spread of team-vs-league differences with pure sampling noise (cells with ≥ 20 cast-rounds, ≥ 40 rounds):
+
+| Level | Impact: observed var / noise var (×10⁻⁴) | Usage: observed var / noise var (×10⁻⁴) |
+|---|---|---|
+| Zone | 7.9 / 8.2 | **127.2 / 21.8** |
+| Ability (all zones) | 8.9 / 8.6 | **87.2 / 30.0** |
+
+- **Usage tendencies are real.** Teams differ in *what they use and where* far beyond noise. This is the scouting "tell". Usage denominators are rounds where the team fielded the agent that owns the ability, so "plays Viper more" does not count as a utility habit.
+- **League-wide impact per ability × zone is measurable** (hundreds to thousands of cast-rounds per cell).
+- **Team-specific impact is mostly noise** (between-team SD ≈ 0.1 pp per zone, 0.6 pp per ability). Every team's impact is shrunk toward the league mean (empirical Bayes, τ² estimated per level by method of moments), and QTFY almost never claims a team-specific impact effect. It says "they do X a lot; league-wide, X from there is worth Y", not "their X wins them Y%".
+
+## Confidence labels (defined once in `models/60_mart_utility.sql`)
+| Label | Usage claim ("32/41 rounds") | Usage edge vs league | League impact | Team impact (shrunk) |
+|---|---|---|---|---|
+| 🟢 solid | ≥ 20 rounds with agent | ≥ 20 rounds and \|z\| ≥ 2.5 | ≥ 200 cast-rounds and 95% CI excludes 0 | ≥ 20 cast-rounds and shrunk 95% CI excludes 0 |
+| 🟡 maybe | ≥ 8 rounds | ≥ 8 rounds and \|z\| ≥ 1.5 | ≥ 50 cast-rounds | ≥ 10 cast-rounds |
+| 🔴 too few | otherwise | otherwise | otherwise | otherwise |

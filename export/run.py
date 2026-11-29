@@ -109,8 +109,12 @@ def export(con, out: pathlib.Path, min_team_rounds: int = 100,
 
     teams = _rows(con, """
         SELECT tr.team_id, coalesce(any_value(t.team_name), tr.team_id::VARCHAR) AS team_name,
-               count(*) AS rounds
+               count(*) AS rounds,
+               coalesce(any_value(c.circuit), 'VCT') AS circuit,
+               coalesce(any_value(c.region), 'International') AS region,
+               coalesce(any_value(c.events), []) AS events
         FROM fct_team_rounds tr LEFT JOIN dim_teams t USING (team_id)
+        LEFT JOIN dim_team_context c USING (team_id)
         GROUP BY tr.team_id HAVING count(*) >= ?
         ORDER BY rounds DESC, tr.team_id""", [min_team_rounds])
     team_ids = [t["team_id"] for t in teams]

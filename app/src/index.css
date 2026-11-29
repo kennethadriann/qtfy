@@ -52,9 +52,13 @@ button, select { font: inherit; color: inherit; }
 
 /* controls */
 .controls {
-  display: flex; flex-wrap: wrap; gap: 12px 20px; align-items: end;
+  display: grid; gap: 14px;
   margin: 24px 0 8px; padding: 14px 0; border-top: 2px solid var(--ink); border-bottom: 1px solid var(--rule);
 }
+.control-row { display: flex; flex-wrap: wrap; gap: 12px 20px; align-items: end; }
+.control-row + .control-row { padding-top: 14px; border-top: 1px dashed var(--rule); }
+.field-team select { min-width: min(16rem, 100%); }
+.team-context { margin: -8px 0 18px; color: var(--ink-soft); font-size: 1rem; }
 .field { display: grid; gap: 4px; }
 .field > span { font-size: 0.85rem; font-weight: 600; color: var(--ink-soft); }
 select {

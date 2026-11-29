@@ -177,6 +177,9 @@ def build_synthetic(con) -> None:
                 "('district', 3, 40, false)")
     con.execute("CREATE TABLE dim_teams (team_id VARCHAR, team_name VARCHAR)")
     con.execute("INSERT INTO dim_teams VALUES ('t1', 'Alpha'), ('t2', 'Bravo'), ('t3', 'Charlie')")
+    con.execute("CREATE TABLE dim_team_context (team_id VARCHAR, circuit VARCHAR, region VARCHAR, events VARCHAR[])")
+    con.execute("INSERT INTO dim_team_context VALUES ('t1', 'VCT', 'Americas', ['VCT Americas - Stage 1 2025']), "
+                "('t2', 'Game Changers', 'North America', ['Game Changers NA - Split 1 2025'])")
     con.execute("CREATE TABLE ref_ability_agent (ability VARCHAR, agent VARCHAR, casts BIGINT)")
     con.execute("INSERT INTO ref_ability_agent VALUES ('dark-cover', 'omen', 500), "
                 "('poison-cloud', 'viper', 400), ('zero-point', 'kayo', 300)")
@@ -345,3 +348,14 @@ def test_cli_main(tmp_path, capsys):
     line = capsys.readouterr().out.strip()
     assert "\n" not in line and "1 teams" in line and "MB" in line
     assert (out / "teams" / "t2.json").exists()
+
+
+def test_index_teams_carry_circuit_and_region(con, tmp_path):
+    out = tmp_path / "data"
+    run.export(con, out, min_team_rounds=1)
+    teams = {t["team_id"]: t for t in _load(out / "index.json")["teams"]}
+    assert (teams["t1"]["circuit"], teams["t1"]["region"]) == ("VCT", "Americas")
+    assert (teams["t2"]["circuit"], teams["t2"]["region"]) == ("Game Changers", "North America")
+    assert teams["t1"]["events"] == ["VCT Americas - Stage 1 2025"]
+    if "t3" in teams:  # no context row -> safe defaults
+        assert (teams["t3"]["circuit"], teams["t3"]["region"], teams["t3"]["events"]) == ("VCT", "International", [])

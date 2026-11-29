@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import {
-  type Cell, type LeagueCell, type MapMeta, type Side, type Team,
+  type Cell, type Circuit, type IndexTeam, type LeagueCell, type MapMeta, type Side, type Team,
   CONF_TEXT, EDGE_TEXT, label, loadIndex, loadLeague, loadMaps, loadTeam, pct, pp, sideWord,
 } from "./data";
 import { MapBoard, type Mode, summarise } from "./MapBoard";
@@ -28,6 +28,9 @@ export default function App() {
   const maps = useAsync(loadMaps, []);
   const init = readHash();
   const [teamId, setTeamId] = useState<string | null>(init.team ?? null);
+  const [circuit, setCircuit] = useState<Circuit | "">(
+    init.circuit === "VCT" || init.circuit === "Game Changers" ? init.circuit : "");
+  const [region, setRegion] = useState<string>(init.region ?? "");
   const [map, setMap] = useState<string | null>(init.map ?? null);
   const [side, setSide] = useState<Side>((init.side as Side) ?? "defender");
   const [mode, setMode] = useState<Mode>(init.mode === "worth" ? "worth" : "habits");
@@ -38,18 +41,36 @@ export default function App() {
   const idx = index.data;
   const teamEntry = idx?.teams.find((t) => t.team_id === teamId) ?? null;
 
-  // defaults: first own team, its most-played map
+  // Team narrowing: circuit -> region -> team. Regions offered are those present in the chosen circuit.
+  const inCircuit = useMemo(
+    () => (idx?.teams ?? []).filter((t) => !circuit || t.circuit === circuit), [idx, circuit]);
+  const regions = useMemo(() => {
+    const n = new Map<string, number>();
+    for (const t of inCircuit) n.set(t.region, (n.get(t.region) ?? 0) + 1);
+    return [...n.entries()].sort((a, b) => (a[0] === "International" ? 1 : b[0] === "International" ? -1 : a[0].localeCompare(b[0])));
+  }, [inCircuit]);
+  const pool: IndexTeam[] = useMemo(
+    () => inCircuit.filter((t) => !region || t.region === region), [inCircuit, region]);
+
+  // keep the selection valid: a region from another circuit is dropped; a team outside the
+  // filters is replaced by our own team in the pool, else the team with most rounds.
   useEffect(() => {
     if (!idx) return;
-    const t = idx.teams.find((x) => x.team_id === teamId)
-      ?? idx.teams.find((x) => x.team_name === OWN_TEAMS[0]) ?? idx.teams[0];
+    if (region && !regions.some(([r]) => r === region)) { setRegion(""); return; }
+    const t = pool.find((x) => x.team_id === teamId)
+      ?? pool.find((x) => OWN_TEAMS.includes(x.team_name)) ?? pool[0];
+    if (!t) return;
     if (t.team_id !== teamId) setTeamId(t.team_id);
     if (!map || !t.maps.some((m) => m.map === map)) setMap(t.maps[0]?.map ?? null);
-  }, [idx, teamId, map]);
+  }, [idx, pool, regions, region, teamId, map]);
 
   useEffect(() => {
-    if (teamId && map) history.replaceState(null, "", `#team=${teamId}&map=${map}&side=${side}&mode=${mode}`);
-  }, [teamId, map, side, mode]);
+    if (!teamId || !map) return;
+    const q = new URLSearchParams({ team: teamId, map, side, mode });
+    if (circuit) q.set("circuit", circuit);
+    if (region) q.set("region", region);
+    history.replaceState(null, "", `#${q.toString()}`);
+  }, [teamId, map, side, mode, circuit, region]);
 
   const team = useAsync<Team | undefined>(() => (teamId ? loadTeam(teamId) : Promise.resolve(undefined)), [teamId]);
   const league = useAsync<Record<Side, LeagueCell[]> | undefined>(
@@ -80,9 +101,10 @@ export default function App() {
   if (index.error || maps.error) return <main className="shell"><p className="error">{index.error ?? maps.error}</p></main>;
   if (!idx || !meta || !teamEntry) return <main className="shell"><p className="loading">Loading scouting data…</p></main>;
 
-  const own = idx.teams.filter((t) => OWN_TEAMS.includes(t.team_name));
-  const others = idx.teams.filter((t) => !OWN_TEAMS.includes(t.team_name))
+  const own = pool.filter((t) => OWN_TEAMS.includes(t.team_name));
+  const others = pool.filter((t) => !OWN_TEAMS.includes(t.team_name))
     .sort((a, b) => a.team_name.localeCompare(b.team_name));
+  const circuitName = (c: Circuit) => (c === "VCT" ? "Main VCT" : "Game Changers");
 
   return (
     <main className="shell">
@@ -98,17 +120,42 @@ export default function App() {
       </header>
 
       <nav className="controls" aria-label="Scouting filters">
-        <label className="field">
-          <span>Team</span>
-          <select value={teamId ?? ""} onChange={(e) => setTeamId(e.target.value)}>
-            <optgroup label="Self-scout">
-              {own.map((t) => <option key={t.team_id} value={t.team_id}>{t.team_name}</option>)}
-            </optgroup>
-            <optgroup label="Opponents">
-              {others.map((t) => <option key={t.team_id} value={t.team_id}>{t.team_name}</option>)}
-            </optgroup>
-          </select>
-        </label>
+        <div className="control-row" role="group" aria-label="Find a team">
+          <div className="field">
+            <span>Circuit</span>
+            <div className="toggle" role="radiogroup" aria-label="Circuit">
+              {(["", "VCT", "Game Changers"] as const).map((c) => (
+                <button key={c || "all"} role="radio" aria-checked={circuit === c}
+                        className={circuit === c ? "on" : ""} onClick={() => { setCircuit(c); setRegion(""); }}>
+                  {c ? circuitName(c) : "All"}
+                </button>
+              ))}
+            </div>
+          </div>
+          <label className="field">
+            <span>Region</span>
+            <select value={region} onChange={(e) => setRegion(e.target.value)}>
+              <option value="">All regions ({inCircuit.length} teams)</option>
+              {regions.map(([r, n]) => (
+                <option key={r} value={r}>{r === "International" ? "International events only" : r} ({n})</option>
+              ))}
+            </select>
+          </label>
+          <label className="field field-team">
+            <span>Team</span>
+            <select value={teamId ?? ""} onChange={(e) => setTeamId(e.target.value)}>
+              {own.length > 0 && (
+                <optgroup label="Self-scout">
+                  {own.map((t) => <option key={t.team_id} value={t.team_id}>{t.team_name}</option>)}
+                </optgroup>
+              )}
+              <optgroup label={`Opponents (${others.length})`}>
+                {others.map((t) => <option key={t.team_id} value={t.team_id}>{t.team_name}</option>)}
+              </optgroup>
+            </select>
+          </label>
+        </div>
+        <div className="control-row" role="group" aria-label="What to show">
         <label className="field">
           <span>Map</span>
           <select value={map ?? ""} onChange={(e) => setMap(e.target.value)}>
@@ -142,10 +189,15 @@ export default function App() {
             {abilities.map((a) => <option key={a} value={a}>{label(a)}</option>)}
           </select>
         </label>
+        </div>
       </nav>
 
       <section className="tells" aria-labelledby="tells-h">
         <h1 id="tells-h">3 things to know about {teamEntry.team_name} on {label(meta.slug)}</h1>
+        <p className="team-context">
+          {circuitName(teamEntry.circuit)}, {teamEntry.region === "International" ? "seen only at international events" : teamEntry.region}.
+          {" "}{teamEntry.rounds.toLocaleString()} rounds across {teamEntry.events.length} {teamEntry.events.length === 1 ? "event" : "events"}.
+        </p>
         {tm && tm.insights.length > 0 ? (
           <ol className="tell-list">
             {tm.insights.map((i) => (

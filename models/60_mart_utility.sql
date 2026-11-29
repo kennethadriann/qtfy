@@ -20,6 +20,25 @@ SELECT DISTINCT ON (gt.team_id) gt.team_id, gt.team_canonical AS team_name
 FROM dim_game_teams gt JOIN dim_games g USING (game_id)
 ORDER BY gt.team_id, g.started_at DESC;
 
+-- Event -> circuit (main VCT vs Game Changers) and region. Defined once; the app's team filters read it.
+CREATE OR REPLACE TABLE ref_events AS
+SELECT DISTINCT event,
+    CASE WHEN event LIKE 'Game Changers%' THEN 'Game Changers' ELSE 'VCT' END AS circuit,
+    CASE
+        WHEN event LIKE 'VCT Americas%'               THEN 'Americas'
+        WHEN event LIKE 'Game Changers NA %'          THEN 'North America'
+        WHEN event LIKE 'Game Changers BR %'          THEN 'Brazil'
+        WHEN event LIKE 'Game Changers LATAM %'       THEN 'LATAM'
+        WHEN event LIKE 'Game Changers EMEA %'        THEN 'EMEA'
+        WHEN event LIKE 'Game Changers JPN %'         THEN 'Japan'
+        WHEN event LIKE 'Game Changers KR %'          THEN 'Korea'
+        WHEN event LIKE 'Game Changers SEA %'         THEN 'Southeast Asia'
+        WHEN event LIKE 'Game Changers Oceania%'      THEN 'Oceania'
+        WHEN event LIKE 'Game Changers Pacific%'      THEN 'Pacific'
+        ELSE 'International'                          -- Masters, GC Championship
+    END AS region
+FROM meta_series;
+
 CREATE OR REPLACE TABLE ref_maps AS
 SELECT map, count(DISTINCT series_id) AS n_series, count(*) AS n_rounds,
        count(DISTINCT series_id) >= 20 AS in_scope
@@ -161,3 +180,19 @@ SELECT is_rollup,
 FROM (SELECT *, zone = 'ALL' AS is_rollup FROM mart_utility_impact)
 WHERE rounds_with_cast >= 20 AND rounds_played >= 40
 GROUP BY is_rollup;
+
+-- Team circuit + home region: majority of rounds, ignoring international events for region.
+CREATE OR REPLACE TABLE dim_team_context AS
+WITH tr AS (
+    SELECT t.team_id, e.circuit, e.region, e.event, count(*) AS rounds
+    FROM fct_team_rounds t
+    JOIN meta_series ms ON ms.series_id = t.series_id
+    JOIN ref_events e ON e.event = ms.event
+    GROUP BY ALL
+)
+SELECT team_id,
+       arg_max(circuit, rounds) AS circuit,
+       coalesce(arg_max(region, rounds) FILTER (WHERE region <> 'International'), 'International') AS region,
+       list(DISTINCT event ORDER BY event) AS events
+FROM tr
+GROUP BY team_id;

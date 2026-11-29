@@ -7,7 +7,11 @@ export type Conf = "solid" | "maybe" | "too_few";
 export interface IndexTeamMap {
   map: string; rounds: number; attack_rounds: number; defense_rounds: number; win_rate: number;
 }
-export interface IndexTeam { team_id: string; team_name: string; rounds: number; maps: IndexTeamMap[] }
+export type Circuit = "VCT" | "Game Changers";
+export interface IndexTeam {
+  team_id: string; team_name: string; rounds: number; maps: IndexTeamMap[];
+  circuit: Circuit; region: string; events: string[];
+}
 export interface Index {
   generated_at: string;
   evidence: { series: number; games: number; rounds: number };

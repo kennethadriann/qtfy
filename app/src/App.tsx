@@ -30,7 +30,7 @@ export default function App() {
   const [teamId, setTeamId] = useState<string | null>(init.team ?? null);
   const [map, setMap] = useState<string | null>(init.map ?? null);
   const [side, setSide] = useState<Side>((init.side as Side) ?? "defender");
-  const [mode, setMode] = useState<Mode>("habits");
+  const [mode, setMode] = useState<Mode>(init.mode === "worth" ? "worth" : "habits");
   const [agent, setAgent] = useState<string>("");
   const [ability, setAbility] = useState<string>("");
   const [zone, setZone] = useState<string | null>(null);
@@ -48,8 +48,8 @@ export default function App() {
   }, [idx, teamId, map]);
 
   useEffect(() => {
-    if (teamId && map) history.replaceState(null, "", `#team=${teamId}&map=${map}&side=${side}`);
-  }, [teamId, map, side]);
+    if (teamId && map) history.replaceState(null, "", `#team=${teamId}&map=${map}&side=${side}&mode=${mode}`);
+  }, [teamId, map, side, mode]);
 
   const team = useAsync<Team | undefined>(() => (teamId ? loadTeam(teamId) : Promise.resolve(undefined)), [teamId]);
   const league = useAsync<Record<Side, LeagueCell[]> | undefined>(
@@ -212,7 +212,8 @@ export default function App() {
                       <td className="num">{c.rounds_with_cast}/{c.rounds_played}</td>
                       <td className="num strong"><span className="mark">{pct(c.usage_rate)}</span></td>
                       <td className="num">{pct(c.league_usage_rate)}</td>
-                      <td className="num" title={l ? `${l.league_rounds_with_cast} cast-rounds league-wide` : ""}>
+                      <td className={`num ${l?.league_impact_confidence === "solid" ? "strong" : "muted"}`}
+                          title={l ? `${l.league_rounds_with_cast} cast-rounds league-wide. ${l.league_impact_confidence === "solid" ? "Clearly different from zero." : "Could be zero: not enough evidence to call it."}` : ""}>
                         {worthOk ? pp(l!.league_impact!) : "–"}
                       </td>
                       <td><span className={`conf conf-${c.usage_edge_confidence}`}>{EDGE_TEXT[c.usage_edge_confidence]}</span></td>
@@ -228,7 +229,8 @@ export default function App() {
           <p className="footnote">
             <b>Them</b> is the share of rounds this team used the utility from that spot, counting only rounds they had the agent.
             <b> Worth</b> is how much, league-wide, that cast moves round win probability in the next 10 seconds compared with
-            similar moments without it. Single-team impact is too noisy to trust, so it is not shown as a claim.
+            similar moments without it; bold values are clearly different from zero, grey ones could be zero.
+            Single-team impact is too noisy to trust, so it is not shown as a claim.
           </p>
         </div>
       </section>

@@ -130,6 +130,7 @@ h2 { font-family: "Barlow Condensed", sans-serif; font-weight: 700; font-size: 1
 .cells tbody th small { display: block; font-weight: 400; color: var(--ink-soft); }
 .cells .num { text-align: right; }
 .cells .strong { font-weight: 700; }
+.cells .muted { color: var(--ink-soft); }
 .cells tr.above .mark { padding: 0 3px; background: linear-gradient(transparent 58%, color-mix(in srgb, var(--tell) 75%, transparent) 58%, color-mix(in srgb, var(--tell) 75%, transparent) 92%, transparent 92%); }
 @media (max-width: 560px) { .cells { font-size: 0.85rem; } .cells th, .cells td { padding: 6px 4px; } }
 .workspace > *, .tell-list > * { min-width: 0; }

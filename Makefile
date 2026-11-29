@@ -1,6 +1,6 @@
 PY := .venv/bin/python
 
-.PHONY: setup data build winprob marts all export test app check-license
+.PHONY: setup data build winprob marts all export test app app-test check-license
 
 setup:
 	python3 -m venv .venv && .venv/bin/pip install -r requirements.txt
@@ -31,6 +31,10 @@ export:
 
 test:
 	$(PY) -m pytest -q
+	$(MAKE) app-test
 
 app:
-	@echo "app not built yet"
+	cd app && npm run dev
+
+app-test:
+	cd app && npm test

@@ -1,0 +1,94 @@
+Junie 26.11.3 (4171.7) (pid=34766): log file: ~/.junie/logs/log-2026-11-29_152509-pid-34766.log
+Authenticated successfully
+[38;5;78m●[0m [1mvercel requires authorization[0m
+[38;5;247mMCP server 'vercel' requires authorization: state: PENDING_ACTION[0m
+[38;5;78m●[0m [1mListed directory[0m
+[38;5;247mMakefile[0m
+[38;5;247mThe Makefile was opened, but its contents are not summarized.[0m
+[38;5;78m●[0m [1mOpened file[0m
+[38;5;247mapp/package.json[0m
+[38;5;247mThe package configuration file was opened.[0m
+[38;5;78m●[0m [1mOpened file[0m
+[38;5;247mapp/src/data.ts[0m
+[38;5;247mThe data file was opened for review.[0m
+[38;5;78m●[0m [1mOpened file[0m
+[38;5;247mapp/src/MapBoard.tsx[0m
+[38;5;247mThe MapBoard component file was opened.[0m
+[38;5;78m●[0m [1mOpened file[0m
+[38;5;247mmodels/40_zones.sql[0m
+[38;5;247mThe SQL file was opened.[0m
+[38;5;247mI'm going to check the label, pct, and pp handling in export/insights.py and the tsconfig, since `tsc -b` may be picking up the vitest test files.[0m
+[38;5;78m●[0m [1mFound "def (label|pct|pp)|kayo|KAY" in export/insights.py[0m
+[38;5;247mexport/insights.py [6—10][0m
+[38;5;247mexport/insights.py [11—15][0m
+[38;5;247mexport/insights.py [12—16][0m
+[38;5;247mexport/insights.py [25—29][0m
+[38;5;247mexport/insights.py [32—36][0m
+[38;5;247m! Running: [39;1mcd app && ls && cat tsconfig*.json vite.config.* && node -v && npm -v[0m
+[38;5;78m●[0m [1mcd app && ls && cat tsconfig*.json vite.config.* && node -v && npm -v[0m
+[38;5;241m| dist[0m
+[38;5;241m| ...[0m
+[38;5;241m| v26.12.1[0m
+[38;5;241m| 11.20.0[0m
+[38;5;247mThe app’s TypeScript and Vite configuration and the installed Node.js and npm versions were checked.[0m
+[38;5;247mI've confirmed the test files should typecheck under `tsc -b`, including the explicit vitest import and the DOM-typed fetch. Next, I'm going to install vitest, since it isn't set up yet.[0m
+[38;5;247m! Running: [39;1mnpm install -D vitest 2>&1 | tail -5 && grep -n vitest package.json[0m
+[38;5;78m●[0m [1mnpm install -D vitest 2>&1 | tail -5 && grep -n vitest package.json[0m
+[38;5;241m| found 0 vulnerabilities[0m
+[38;5;241m| ...[0m
+[38;5;241m| npm warn install-scripts Run `npm install-scripts ls` to review, or `npm install-scripts approve <pkg>` to allow.[0m
+[38;5;241m| 24:    "vitest": "^5.1.2"[0m
+[38;5;247mVitest was added as a development dependency, and npm reported no vulnerabilities.[0m
+[38;5;78m●[0m [1mEdited files[0m
+[38;5;247mUpdated package.json[0m
+[38;5;247mA test script running `vitest run` was added to the package scripts.[0m
+[38;5;78m●[0m [1mEdited files[0m
+[38;5;247mCreated src/data.test.ts[0m
+[38;5;247mA new test file was created with coverage for zone labels, map coordinate transforms, formatting helpers, and team data loading.[0m
+[38;5;78m●[0m [1mEdited files[0m
+[38;5;247mUpdated ~/proj/qtfy/Makefile[0m
+[38;5;247mThe Makefile now runs application tests as part of the test target and provides commands to start the app and run its tests.[0m
+[38;5;78m●[0m [1mEdited files[0m
+[38;5;247mCreated src/MapBoard.test.ts[0m
+[38;5;247mA new test file was created to cover map zone summaries, including top abilities, usage, league impact, empty zones, and exclusion of rollup rows.[0m
+[38;5;247m! Running: [39;1mnpm test 2>&1 | tail -15 && npm run build 2>&1 | tail -8[0m
+[38;5;78m●[0m [1mnpm test 2>&1 | tail -15 && npm run build 2>&1 | tail -8[0m
+[38;5;241m| > qtfy-app@0.0.0 test[0m
+[38;5;241m| ...[0m
+[38;5;241m| dist/assets/index-C65s0cCc.js   231.70 kB | gzip: 72.67 kB[0m
+[38;5;241m| ✓ built in 90ms[0m
+[38;5;247mAll 13 tests passed, and the build completed successfully.[0m
+[38;5;247mI installed vitest, added the test script with synthetic-data tests, and set up the app and app-test Makefile targets. I'm now running npm test, the build, and make test.[0m
+[38;5;247m! Running: [39;1mcd .. && source .venv/bin/activate && make test 2>&1 | tail -12[0m
+[38;5;78m●[0m [1mcd .. && source .venv/bin/activate && make test 2>&1 | tail -12[0m
+[38;5;241m| > qtfy-app@0.0.0 test[0m
+[38;5;241m| ...[0m
+[38;5;241m| Start at  15:26:30[0m
+[38;5;241m| Duration  142ms (import 42%, transform 25%, tests 20%, worker 13%)[0m
+[38;5;247mThe root `make test` command completed successfully, with all 13 tests passing across 2 test files.[0m
+[38;5;78m●[0m [1mTASK RESULT[0m
+[38;5;247mI added vitest unit tests to the Vite + React app in `app/`, using synthetic data only. All three acceptance commands pass: `cd app && npm test` (13 tests), `cd app && npm run build`, and `make test` (pytest, then the app tests).[0m
+[38;5;247m### Changes[0m
+[38;5;247m- **`app/package.json`**: added `vitest` (^5.1.2) as a devDependency (installed with npm inside `app/`) and the script `"test": "vitest run"`. It uses the default node environment.[0m
+[38;5;247m- **`app/src/data.test.ts`** covers:[0m
+[38;5;247m  - `zoneLabel` for normal, `Attacker Side` and `Defender Side` super regions, matching `models/40_zones.sql`.[0m
+[38;5;247m  - `toMap` with the axes swap, using simple numbers.[0m
+[38;5;247m  - The parity cases you listed for `label`, `pct` and `pp`, with `pp` checked against the real minus sign (U+2212).[0m
+[38;5;247m  - `loadTeam` with a stubbed `fetch` (`vi.stubGlobal`), checking that the `{cols, rows}` data comes back as cell objects with the right keys and values.[0m
+[38;5;247m- **`app/src/MapBoard.test.ts`** runs `summarise` on a 3-callout map and checks:[0m
+[38;5;247m  - The top cell in a zone is the one with the highest `usage_z`.[0m
+[38;5;247m  - `usage` is the highest `usage_rate` in the zone.[0m
+[38;5;247m  - `worth` comes from the league row for (top ability, zone).[0m
+[38;5;247m  - Zones with no cells get `top=null`.[0m
+[38;5;247m  - `ALL` rollup cells are ignored.[0m
+[38;5;247m- **Root `Makefile`**: `app` now runs `cd app && npm run dev`, there is a new `app-test` target (`cd app && npm test`), and `test` runs `$(MAKE) app-test` after pytest.[0m
+[38;5;247m### Verification[0m
+[38;5;247m- I ran all three acceptance commands; all passed. The build also type-checks the new test files.[0m
+[38;5;247m### Notes[0m
+[38;5;247m- I didn't change any source files in `app/src`; the functions the tests need were already exported.[0m
+[38;5;247m- I didn't read anything in `../stl-hackathon-2026-grid-starter` or `build/`, and nothing is committed.[0m
+[38;5;247m# FILES[0m
+[38;5;247mUpdated package.json[0m
+[38;5;247mCreated src/data.test.ts[0m
+[38;5;247mCreated src/MapBoard.test.ts[0m
+[38;5;247mUpdated ~/proj/qtfy/Makefile[0m

@@ -22,7 +22,7 @@ from export.insights import top_insights
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 ASSETS_MAPS = ROOT / "assets" / "maps"
 DEFAULT_DB = ROOT / "build" / "qtfy.duckdb"
-DEFAULT_OUT = ROOT / "app" / "data"
+DEFAULT_OUT = ROOT / "app" / "public" / "data"
 
 MIN_CELL_ROUNDS_PLAYED = 8
 MIN_CELL_ROUNDS_WITH_CAST = 5

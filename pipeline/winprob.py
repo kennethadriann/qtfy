@@ -1,6 +1,6 @@
 """Round win-probability model (attacker perspective) on fct_round_state.
 
-usage: python -m pipeline.winprob [--db build/qtfy.duckdb] [--sample N] [--out app/data/winprob_metrics.json]
+usage: python -m pipeline.winprob [--db build/qtfy.duckdb] [--sample N] [--out app/public/data/winprob_metrics.json]
 
 Trains a logistic baseline and a monotonic gradient-boosted main model, validates on held-out
 series, writes out-of-fold predictions to fct_winprob and aggregate metrics to JSON.
@@ -22,7 +22,7 @@ from sklearn.model_selection import GroupKFold, GroupShuffleSplit
 
 from pipeline.config import DB_PATH, ROOT
 
-DEFAULT_METRICS_PATH = ROOT / "app" / "data" / "winprob_metrics.json"
+DEFAULT_METRICS_PATH = ROOT / "app" / "public" / "data" / "winprob_metrics.json"
 
 BASE_FEATURES = ["att_alive", "def_alive", "alive_diff", "att_alive_loadout_k",
                  "def_alive_loadout_k", "round_time_s", "post_plant", "since_plant_s"]

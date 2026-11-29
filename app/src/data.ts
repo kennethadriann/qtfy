@@ -1,0 +1,105 @@
+// Data access for the static aggregate files in /data (written by export/run.py).
+// Only aggregates live here: team × map × side × ability × zone or coarser.
+
+export type Side = "attacker" | "defender";
+export type Conf = "solid" | "maybe" | "too_few";
+
+export interface IndexTeamMap {
+  map: string; rounds: number; attack_rounds: number; defense_rounds: number; win_rate: number;
+}
+export interface IndexTeam { team_id: string; team_name: string; rounds: number; maps: IndexTeamMap[] }
+export interface Index {
+  generated_at: string;
+  evidence: { series: number; games: number; rounds: number };
+  maps: { map: string; n_series: number; n_rounds: number }[];
+  abilities: Record<string, string>;
+  teams: IndexTeam[];
+}
+
+export interface Cell {
+  ability: string; agent: string; zone: string;
+  rounds_played: number; rounds_with_cast: number; casts: number;
+  usage_rate: number; league_usage_rate: number; usage_z: number;
+  impact: number | null; impact_ci_lo: number | null; impact_ci_hi: number | null;
+  win_rate_with: number | null; win_rate_without: number | null;
+  usage_confidence: Conf; usage_edge_confidence: Conf; impact_confidence: Conf;
+}
+export interface LeagueCell {
+  ability: string; agent: string; zone: string;
+  league_impact: number | null; league_impact_se: number | null;
+  league_rounds_with_cast: number; league_usage_rate: number; league_impact_confidence: Conf;
+}
+export interface Insight {
+  text: string; advice: string; confidence: Conf; badge: string;
+  map: string; side: Side; ability: string; agent: string; zone: string;
+  evidence: {
+    rounds_with_cast: number; rounds_played: number; casts: number;
+    usage_rate: number; league_usage_rate: number; usage_z: number;
+    league_impact: number | null; league_impact_ci: [number, number] | null;
+    league_rounds_with_cast: number;
+  };
+}
+export interface TeamMap { rounds: number; sides: Record<Side, Cell[]>; insights: Insight[] }
+export interface Team { team_id: string; team_name: string; maps: Record<string, TeamMap> }
+
+export interface Callout { region: string; super: string; x: number; y: number }
+export interface MapMeta {
+  slug: string; name: string;
+  xMultiplier: number; yMultiplier: number; xScalarToAdd: number; yScalarToAdd: number;
+  callouts: Callout[];
+}
+
+const BASE = `${import.meta.env.BASE_URL}data`;
+const cache = new Map<string, Promise<unknown>>();
+
+function get<T>(path: string): Promise<T> {
+  if (!cache.has(path)) {
+    cache.set(path, fetch(`${BASE}/${path}`).then((r) => {
+      if (!r.ok) throw new Error(`Could not load ${path} (${r.status}). Run "make export" and reload.`);
+      return r.json();
+    }));
+  }
+  return cache.get(path) as Promise<T>;
+}
+
+type Columnar = { cols: string[]; rows: unknown[][] };
+const decode = <T,>(b: Columnar): T[] =>
+  b.rows.map((r) => Object.fromEntries(b.cols.map((c, i) => [c, r[i]])) as T);
+
+export const loadIndex = () => get<Index>("index.json");
+export const loadMaps = () => get<MapMeta[]>("maps.json");
+export const loadLeague = (map: string) => get<Record<Side, LeagueCell[]>>(`league/${map}.json`);
+export async function loadTeam(id: string): Promise<Team> {
+  const raw = await get<{ team_id: string; team_name: string;
+    maps: Record<string, { rounds: number; sides: Record<Side, Columnar>; insights: Insight[] }> }>(`teams/${id}.json`);
+  const maps: Record<string, TeamMap> = {};
+  for (const [m, v] of Object.entries(raw.maps)) {
+    maps[m] = { rounds: v.rounds, insights: v.insights,
+      sides: { attacker: decode<Cell>(v.sides.attacker), defender: decode<Cell>(v.sides.defender) } };
+  }
+  return { team_id: raw.team_id, team_name: raw.team_name, maps };
+}
+export const minimapUrl = (map: string) => `${BASE}/minimaps/${map}.png`;
+
+/** Zone label exactly as models/40_zones.sql builds it. */
+export function zoneLabel(c: Callout): string {
+  if (c.super === "Attacker Side") return `Attacker ${c.region}`;
+  if (c.super === "Defender Side") return `Defender ${c.region}`;
+  return `${c.super} ${c.region}`;
+}
+
+/** Game coords -> minimap unit square (valorant-api transform; axes swap). */
+export function toMap(m: MapMeta, x: number, y: number): [number, number] {
+  return [y * m.xMultiplier + m.xScalarToAdd, x * m.yMultiplier + m.yScalarToAdd];
+}
+
+export function label(slug: string): string {
+  if (slug === "kayo") return "KAY/O";
+  return slug.split("-").map((w) => w.charAt(0).toUpperCase() + w.slice(1)).join(" ");
+}
+export const pct = (x: number) => `${Math.round(x * 100)}%`;
+export const pp = (x: number) => `${x >= 0 ? "+" : "−"}${Math.abs(x * 100).toFixed(1)} pp`;
+export const sideWord = (s: Side) => (s === "attacker" ? "attack" : "defense");
+export const CONF_TEXT: Record<Conf, string> = { solid: "Solid", maybe: "Maybe", too_few: "Too few rounds" };
+/** Usage-edge labels: is this team's rate clearly different from the league's? */
+export const EDGE_TEXT: Record<Conf, string> = { solid: "Clear habit", maybe: "Maybe a habit", too_few: "Not distinct" };

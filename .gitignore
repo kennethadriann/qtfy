@@ -18,8 +18,8 @@ build/
 *.sqlite
 *.feather
 # Aggregates for the app are the one exception (review every file before committing)
-!app/data/
-!app/data/**
+!app/public/data/
+!app/public/data/**
 
 # --- Python ---
 .venv/

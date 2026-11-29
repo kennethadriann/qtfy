@@ -90,3 +90,30 @@ describe("timing and kay/o", () => {
     expect(label("kay/o")).toBe("KAY/O");
   });
 });
+
+import { claimConfidence, worth, worthShort } from "./data";
+describe("worth (parity with export/insights.py worth())", () => {
+  it("calls small or uncertain effects 'none'", () => {
+    expect(worth(0.008, 0.001).effect).toBe("none");          // under 1 pp
+    expect(worth(0.03, 0.02).effect).toBe("none");            // CI crosses zero
+    expect(worth(null, null).effect).toBe("unknown");
+  });
+  it("sizes and converts to rounds", () => {
+    expect(worth(0.02, 0.005)).toEqual({ effect: "helps", size: "slightly", per_rounds: 50 });
+    expect(worth(-0.04, 0.01)).toEqual({ effect: "hurts", size: "clearly", per_rounds: 25 });
+    expect(worth(0.08, 0.01)).toEqual({ effect: "helps", size: "strongly", per_rounds: 13 });
+  });
+  it("speaks from the viewer's side", () => {
+    const helpsCaster = worth(0.03, 0.005);
+    expect(worthShort(helpsCaster, "them")).toBe("Good for them");
+    expect(worthShort(helpsCaster, "self")).toBe("Good for you");
+    expect(worthShort(worth(-0.03, 0.005), "them")).toBe("Good for you");
+    expect(worthShort(worth(0.0, 0.001), "them")).toBe("No real effect");
+  });
+  it("card confidence is the weaker of habit and worth claim", () => {
+    expect(claimConfidence("solid", worth(0.03, 0.005), "solid", 400)).toBe("solid");
+    expect(claimConfidence("solid", worth(0.03, 0.005), "maybe", 400)).toBe("maybe");
+    expect(claimConfidence("solid", worth(0.0, 0.001), null, 120)).toBe("maybe");
+    expect(claimConfidence("maybe", worth(0.0, 0.001), null, 400)).toBe("maybe");
+  });
+});

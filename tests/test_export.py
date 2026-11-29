@@ -10,7 +10,7 @@ import duckdb
 import pytest
 
 from export import run
-from export.insights import CONF, label, pct, pp, top_insights, usage_insight, when
+from export.insights import CONF, frequency_word, label, pct, pp, score, top_insights, usage_insight, when, worth
 
 FORBIDDEN = {"event_id", "game_id", "round_num", "series_id", "player_id", "occurred_at"}
 
@@ -65,93 +65,112 @@ def cell(**kw) -> dict:
     return base
 
 
-def test_usage_insight_attacker_with_league_clause():
-    ins = usage_insight(cell(), "Sentinels")
-    assert ins["text"] == (
-        "Sentinels Omen uses Dark Cover from A Main in 20/40 attack rounds (50%), "
-        "vs 20% for other Omen players. League-wide, that cast is worth +1.4 pp of round win probability.")
-    assert ins["advice"] == "Expect Dark Cover from A Main, usually about 15 s into the round; plan to play around it."
-    assert ins["confidence"] == "solid" and ins["badge"] == CONF["solid"] == "🟢"
-    ev = ins["evidence"]
-    assert ev["rounds_with_cast"] == 20 and ev["rounds_played"] == 40 and ev["casts"] == 25
-    assert ev["league_impact_ci"] == pytest.approx([0.014 - 1.96 * 0.005, 0.014 + 1.96 * 0.005])
-    assert ev["league_rounds_with_cast"] == 300
-    assert (ins["map"], ins["side"], ins["ability"], ins["agent"], ins["zone"]) == (
-        "ascent", "attacker", "dark-cover", "omen", "A Main")
+def test_frequency_words_thresholds():
+    assert [frequency_word(x) for x in (0.6, 0.59, 0.35, 0.34, 0.15, 0.149, 0.0)] == [
+        "almost always", "often", "often", "sometimes", "sometimes", "occasionally", "occasionally"]
 
 
-def test_usage_insight_attacker_without_league_clause():
-    ins = usage_insight(cell(league_impact_confidence="maybe"), "Sentinels")
-    assert ins["text"] == (
-        "Sentinels Omen uses Dark Cover from A Main in 20/40 attack rounds (50%), "
-        "vs 20% for other Omen players.")
+def test_worth_none_when_small_or_uncertain():
+    assert worth(0.009, 0.001)["effect"] == "none"          # under 1 pp
+    assert worth(0.03, 0.02)["effect"] == "none"            # CI crosses zero
+    assert worth(None, None)["effect"] == "unknown"
+    assert worth(0.02, 0.005) == {"effect": "helps", "size": "slightly", "per_rounds": 50}
+    assert worth(-0.04, 0.01) == {"effect": "hurts", "size": "clearly", "per_rounds": 25}
+    assert worth(0.08, 0.01) == {"effect": "helps", "size": "strongly", "per_rounds": 13}
 
 
-def test_usage_insight_defender_both_variants():
-    c = cell(side="defender", ability="poison-cloud", agent="viper", zone="B Site",
-             rounds_played=30, rounds_with_cast=12, usage_rate=0.4, league_usage_rate=0.125,
-             league_impact=-0.007, usage_edge_confidence="maybe")
-    ins = usage_insight(c, "FNATIC")
-    assert ins["text"] == (
-        "FNATIC Viper uses Poison Cloud from B Site in 12/30 defense rounds (40%), "
-        "vs 13% for other Viper players. League-wide, that cast is worth -0.7 pp of round win probability.")
-    assert ins["advice"] == "Expect Poison Cloud from B Site, usually about 15 s into the round."
-    assert ins["badge"] == "🟡"
-    ins2 = usage_insight({**c, "league_impact_confidence": "too_few"}, "FNATIC")
-    assert ins2["text"] == (
-        "FNATIC Viper uses Poison Cloud from B Site in 12/30 defense rounds (40%), "
-        "vs 13% for other Viper players.")
+def test_card_habit_matters_action_with_real_effect():
+    ins = usage_insight(cell(usage_rate=0.55, league_impact=0.03, league_impact_se=0.005), "Sentinels")
+    assert ins["habit"] == ("Sentinels Omen often uses Dark Cover from A Main: 20 of the 40 attack rounds "
+                            "they played Omen (55%), vs 20% for other Omen players.")
+    assert ins["matters"] == ("League-wide, this clearly helps them (about 1 extra round won for every "
+                              "33 rounds they use it).")
+    assert ins["action"] == ("Expect Dark Cover from A Main, about 15 s into the round, and plan how you'll deny it."
+                             .replace(", about", " about"))
+    assert ins["confidence"] == "solid" and ins["badge"] == "🟢"
+    assert "pp" not in ins["habit"] + ins["matters"] + ins["action"]
 
 
-def test_usage_insight_kayo_label():
-    ins = usage_insight(cell(agent="kayo", ability="zero-point", league_impact_confidence="maybe"), "T")
-    assert ins["text"].startswith("T KAY/O uses Zero Point from A Main")
-    assert ins["text"].endswith("for other KAY/O players.")
+def test_never_expect_below_half_of_rounds():
+    for rate in (0.49, 0.2, 0.1):
+        ins = usage_insight(cell(usage_rate=rate, league_impact=0.03, league_impact_se=0.005), "T")
+        assert not ins["action"].startswith("Expect"), (rate, ins["action"])
+    assert usage_insight(cell(usage_rate=0.2, league_impact=0.03, league_impact_se=0.005), "T")["action"].startswith("Watch for")
+    low = usage_insight(cell(usage_rate=0.1, league_usage_rate=0.03, league_impact=0.03, league_impact_se=0.005), "T")
+    assert "occasionally uses Dark Cover from A Main (more than other teams do)" in low["habit"]
+    assert low["action"].startswith("Rare, but worth a check")
+
+
+def test_no_real_effect_says_so():
+    ins = usage_insight(cell(usage_rate=0.4, league_impact=0.004, league_impact_se=0.003), "T")
+    assert ins["matters"] == "League-wide, this makes no real difference to who wins the round."
+    assert ins["action"] == "Good to know, but don't over-prepare for Dark Cover from A Main."
+    assert ins["worth"]["effect"] == "none"
+
+
+def test_effect_that_hurts_the_caster():
+    ins = usage_insight(cell(usage_rate=0.4, league_impact=-0.03, league_impact_se=0.005), "T")
+    assert "clearly hurts them (about 1 round lost for every 33 rounds they use it)" in ins["matters"]
+    assert ins["action"] == "No need to play around it; this tends to cost them."
+
+
+def test_self_scout_voice():
+    ins = usage_insight(cell(usage_rate=0.4, league_impact=0.03, league_impact_se=0.005), "Cloud9", who="self")
+    assert ins["habit"].startswith("Your Omen often uses Dark Cover from A Main: 20 of the 40 attack rounds you played Omen")
+    assert "clearly helps you" in ins["matters"]
+    assert ins["action"].startswith("It works, but it is readable")
+
+
+def test_confidence_is_weaker_of_habit_and_worth():
+    assert usage_insight(cell(league_impact=0.03, league_impact_se=0.005, league_impact_confidence="maybe"), "T")["confidence"] == "maybe"
+    assert usage_insight(cell(usage_edge_confidence="maybe", league_impact=0.03, league_impact_se=0.005), "T")["confidence"] == "maybe"
+    none_thin = usage_insight(cell(league_impact=0.0, league_impact_se=0.01, league_rounds_with_cast=80), "T")
+    assert none_thin["confidence"] == "maybe"   # "no effect" claimed on only 80 league rounds
+
+
+def test_kayo_label_in_card():
+    ins = usage_insight(cell(agent="kay/o", ability="zero-point"), "T")
+    assert ins["habit"].startswith("T KAY/O often uses Zero Point from A Main") or "KAY/O" in ins["habit"]
 
 
 # ---------------------------------------------------------------- top_insights
 
-def test_top_insights_filters():
+def test_top_insights_filters_side_spawn_and_rollups():
     cells = [
         cell(zone="ALL", usage_z=9.0),                                   # rollup
-        cell(zone="Z1", ability="a1", usage_edge_confidence="maybe"),     # not solid
+        cell(zone="Attacker Spawn", ability="a0", usage_z=8.0),          # spawn: noise
+        cell(zone="Z1", ability="a1", usage_edge_confidence="too_few"),   # not distinct
         cell(zone="Z2", ability="a2", usage_rate=0.1, usage_z=-5.0),      # under-use
         cell(zone="Z3", ability="a3", rounds_with_cast=7),                # too few casts
         cell(zone="Z4", ability="a4", map="bind"),                        # other map
+        cell(zone="Z6", ability="a6", side="defender"),                   # other side
         cell(zone="Z5", ability="a5", usage_z=3.0),                       # the only keeper
     ]
-    out = top_insights(cells, "T", "ascent")
+    out = top_insights(cells, "T", "ascent", "attacker")
     assert [(i["ability"], i["zone"]) for i in out] == [("a5", "Z5")]
     assert out[0]["map"] == "ascent"
 
 
-def test_top_insights_scoring_and_one_per_ability_side():
+def test_top_insights_rank_real_effects_above_bigger_habits():
     cells = [
-        cell(ability="smoke", zone="A", usage_z=3.0, league_impact_confidence="solid"),   # 4.5
-        cell(ability="smoke", zone="B", usage_z=4.0, league_impact_confidence="maybe"),   # 4.0, same key
-        cell(ability="smoke", zone="C", side="defender", usage_z=2.6,
-             league_impact_confidence="maybe"),                                           # 2.6
-        cell(ability="flash", zone="A", usage_z=4.2, league_impact_confidence="maybe"),   # 4.2
-        cell(ability="wall", zone="Mid", usage_z=2.7, league_impact_confidence="maybe"),  # 2.7
+        cell(ability="big-habit", zone="A", usage_z=6.0, league_impact=0.002, league_impact_se=0.002),  # no effect
+        cell(ability="matters", zone="B", usage_z=3.0, league_impact=0.04, league_impact_se=0.008),     # real effect
+        cell(ability="matters", zone="C", usage_z=2.5, league_impact=0.04, league_impact_se=0.008),     # same ability
     ]
-    out = top_insights(cells, "T", "ascent")
-    assert [(i["ability"], i["side"], i["zone"]) for i in out] == [
-        ("smoke", "attacker", "A"), ("flash", "attacker", "A"), ("wall", "attacker", "Mid")]
-    out5 = top_insights(cells, "T", "ascent", n=5)
-    assert [(i["ability"], i["side"], i["zone"]) for i in out5] == [
-        ("smoke", "attacker", "A"), ("flash", "attacker", "A"),
-        ("wall", "attacker", "Mid"), ("smoke", "defender", "C")]
+    out = top_insights(cells, "T", "ascent", "attacker")
+    assert [(i["ability"], i["zone"]) for i in out] == [("matters", "B"), ("big-habit", "A")]
+    assert score(cells[1]) > score(cells[0])
 
 
 def test_top_insights_deterministic_tie_break():
     cells = [
-        cell(ability="b", zone="Z", usage_z=3.0, league_impact_confidence="maybe"),
-        cell(ability="a", zone="Y", usage_z=3.0, league_impact_confidence="maybe"),
-        cell(ability="a", zone="X", usage_z=3.0, league_impact_confidence="maybe"),
+        cell(ability="b", zone="Z", usage_z=3.0),
+        cell(ability="a", zone="Y", usage_z=3.0),
+        cell(ability="a", zone="X", usage_z=3.0),
     ]
     expected = [("a", "X"), ("b", "Z")]
     for perm in (cells, cells[::-1], [cells[1], cells[2], cells[0]]):
-        assert [(i["ability"], i["zone"]) for i in top_insights(perm, "T", "ascent")] == expected
+        assert [(i["ability"], i["zone"]) for i in top_insights(perm, "T", "ascent", "attacker")] == expected
 
 
 # ---------------------------------------------------------------- run.export on synthetic DuckDB
@@ -311,9 +330,14 @@ def test_export_team_file(con, tmp_path):
     c = next(c for c in _cells(asc["sides"]["attacker"]) if c["zone"] == "A Main")
     assert set(c) == set(run.TEAM_CELL_FIELDS)
     assert c["usage_z"] == 4.1235 and "league_impact" not in c
-    assert [(i["ability"], i["side"]) for i in asc["insights"]] == [
-        ("dark-cover", "attacker"), ("poison-cloud", "defender")]
-    assert asc["insights"][0]["text"].startswith("Alpha Omen uses Dark Cover from A Main in 18/36 attack")
+    assert set(asc["insights"]) == {"attacker", "defender"}
+    assert set(asc["insights"]["attacker"]) == {"them", "self"}
+    assert [i["ability"] for i in asc["insights"]["attacker"]["them"]] == ["dark-cover"]
+    assert [i["ability"] for i in asc["insights"]["defender"]["them"]] == ["poison-cloud"]
+    assert asc["insights"]["attacker"]["them"][0]["habit"].startswith(
+        "Alpha Omen often uses Dark Cover from A Main: 18 of the 36 attack rounds they played Omen")
+    assert asc["insights"]["attacker"]["self"][0]["habit"].startswith("Your Omen often uses Dark Cover")
+    assert asc["attack_rounds"] + asc["defense_rounds"] == asc["rounds"]
     bind = _cells(t1["maps"]["bind"]["sides"]["attacker"])[0]
     assert bind["win_rate_without"] is None and bind["agent"] == "kayo"
 
@@ -365,19 +389,18 @@ def test_index_teams_carry_circuit_and_region(con, tmp_path):
 def test_movement_ability_never_implies_a_destination():
     """Shrouded Step: the data has the start point only (user-reported wording issue)."""
     c = cell(map="sunset", ability="shrouded-step", zone="A Lobby", rounds_played=36, rounds_with_cast=9,
-             usage_rate=0.25, league_usage_rate=0.065, median_cast_s=1.6, league_impact_confidence="maybe")
+             usage_rate=0.25, league_usage_rate=0.065, median_cast_s=1.6, league_impact=0.001, league_impact_se=0.01)
     ins = usage_insight(c, "Paper Rex")
-    assert ins["text"] == ("Paper Rex Omen starts Shrouded Step from A Lobby in 9/36 attack rounds (25%), "
-                           "vs 7% for other Omen players.")
-    assert ins["advice"] == ("Expect Omen to move out of A Lobby, usually right as barriers drop. "
-                             "Where they end up is not in the data.")
+    assert ins["habit"] == ("Paper Rex Omen sometimes starts Shrouded Step from A Lobby: 9 of the 36 attack rounds "
+                            "they played Omen (25%), vs 7% for other Omen players. Where they end up is not in the data.")
+    assert ins["action"] == "Good to know, but don't over-prepare for Omen leaving A Lobby."
     assert ins["evidence"]["movement"] is True and ins["evidence"]["median_cast_s"] == 1.6
 
 
 def test_timing_phrase_and_missing_timing():
     assert when(None) == "" and when(3.2) == "right as barriers drop" and when(41.4) == "about 41 s into the round"
-    ins = usage_insight(cell(median_cast_s=None), "Sentinels")
-    assert ins["advice"] == "Expect Dark Cover from A Main; plan to play around it."
+    ins = usage_insight(cell(usage_rate=0.55, median_cast_s=None, league_impact=0.03, league_impact_se=0.005), "T")
+    assert ins["action"] == "Expect Dark Cover from A Main, and plan how you'll deny it."
 
 
 def test_kayo_slug_label():

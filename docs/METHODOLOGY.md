@@ -69,3 +69,20 @@ Team × map × side × ability × zone cells (`models/60_mart_utility.sql`). Unc
 | 🟢 solid | ≥ 20 rounds with agent | ≥ 20 rounds and \|z\| ≥ 2.5 | ≥ 200 cast-rounds and 95% CI excludes 0 | ≥ 20 cast-rounds and shrunk 95% CI excludes 0 |
 | 🟡 maybe | ≥ 8 rounds | ≥ 8 rounds and \|z\| ≥ 1.5 | ≥ 50 cast-rounds | ≥ 10 cast-rounds |
 | 🔴 too few | otherwise | otherwise | otherwise | otherwise |
+
+
+## From numbers to coach language (`export/insights.py`, mirrored in `app/src/data.ts`)
+Every card answers three questions: **the habit**, **does it matter**, and **what to do**.
+
+| Concept | Rule |
+|---|---|
+| How often (words) | ≥ 60% of rounds "almost always" · 35–60% "often" · 15–35% "sometimes" · < 15% "occasionally (more than other teams do)". "Expect" is never used below 50%. |
+| Does it matter | League-wide worth of that ability from that spot. **No real effect** if under 1 pp or the 95% interval crosses zero; otherwise "slightly" (< 2.5 pp), "clearly" (< 5 pp), "strongly". Shown in rounds, not percentage points: worth *w* ≈ "1 extra round won for every 1/*w* rounds they use it". |
+| Viewer's side | Opponent view: helps the caster = "good for them". Self-scout: = "good for you". |
+| How sure (🟢/🟡/🔴) | The weaker of (a) the habit's usage-edge confidence and (b) the worth claim's confidence. A "no real effect" claim is 🟢 only with ≥ 200 league cast-rounds. Separate from how often. |
+| Ranking of "3 things to know" | habit strength (usage z) × (0.25 + real effect, capped at 3 pp) × confidence weight, one card per ability, per side. A real effect outranks a bigger habit that does nothing. |
+| Excluded | Spawn casts (round-start buffs and lineups from spawn), buy-phase casts. |
+
+**Why most cards say "no real effect".** About 1 in 10 well-sampled habit cells shows a league-wide effect of ≥ 1 pp that is clearly non-zero. Lengthening the window does not change that: significant cells were 429 / 420 / 432 at 10 / 20 / 30 s, while the median standard error grew 1.8 → 2.5 → 3.0 pp. The 10-second window stays. Saying "don't over-prepare for it" is a real, useful scouting answer.
+
+**Landing view.** The export picks a main-VCT opponent, map and side whose top card has a real effect (`index.json → featured`).

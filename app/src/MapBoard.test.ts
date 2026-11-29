@@ -49,8 +49,9 @@ describe("summarise", () => {
   const out = summarise(meta, cells, league);
   const byZone = new Map(out.map((z) => [z.zone, z]));
 
-  it("returns one summary per callout, in callout order, with mapped coords", () => {
-    expect(out.map((z) => z.zone)).toEqual(["A Main", "B Long", "Attacker Spawn"]);
+  it("returns one summary per non-spawn callout, in callout order, with mapped coords", () => {
+    // spawn callouts are dropped: round-start casts from spawn are noise for scouting
+    expect(out.map((z) => z.zone)).toEqual(["A Main", "B Long"]);
     expect(byZone.get("A Main")).toMatchObject({ u: 2, v: 1 });
     expect(byZone.has("ALL")).toBe(false);
   });
@@ -63,17 +64,14 @@ describe("summarise", () => {
 
   it("usage is the max usage_rate in the zone", () => {
     expect(byZone.get("A Main")!.usage).toBe(0.8);
-    expect(byZone.get("Attacker Spawn")!.usage).toBe(0.2);
+    expect(byZone.has("Attacker Spawn")).toBe(false);
   });
 
   it("worth comes from the league row for (top.ability, zone)", () => {
     const a = byZone.get("A Main")!;
     expect(a.worth).toBe(0.02);
     expect(a.worthConf).toBe("maybe");
-    const s = byZone.get("Attacker Spawn")!;
-    expect(s.top?.ability).toBe("wall");
-    expect(s.worth).toBeNull();
-    expect(s.worthConf).toBeNull();
+    expect(a.worthW.effect).toBe("unknown"); // fixture league row has no standard error
   });
 
   it("zones with no cells have top=null", () => {

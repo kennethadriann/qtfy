@@ -17,7 +17,7 @@ import shutil
 
 import duckdb
 
-from export.insights import top_insights
+from export.insights import is_spawn, score, top_insights, worth
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 ASSETS_MAPS = ROOT / "assets" / "maps"
@@ -145,6 +145,8 @@ def export(con, out: pathlib.Path, min_team_rounds: int = 100,
         for old in teams_dir.glob("*.json"):
             old.unlink()
 
+    OWN = {"Cloud9", "Cloud9 GC"}
+    featured, featured_score = None, -1.0
     index_teams = []
     for t in teams:
         tid, name = t["team_id"], t["team_name"]
@@ -152,12 +154,24 @@ def export(con, out: pathlib.Path, min_team_rounds: int = 100,
         maps_out = {}
         for tm in team_maps[tid]:
             mp = tm["map"]
-            mcells = [c for c in cells_by_team[tid] if c["map"] == mp]
+            # spawn casts (lineups and round-start buffs from spawn) are noise for scouting
+            mcells = [c for c in cells_by_team[tid] if c["map"] == mp and not is_spawn(c["zone"])]
             sides = {s: {"cols": TEAM_CELL_FIELDS,
                          "rows": [[c[f] for f in TEAM_CELL_FIELDS] for c in mcells if c["side"] == s]}
                      for s in SIDES}
-            maps_out[mp] = {"rounds": tm["rounds"], "sides": sides,
-                            "insights": top_insights(mcells, name, mp)}
+            insights = {s: {who: top_insights(mcells, name, mp, s, who=who) for who in ("them", "self")}
+                        for s in SIDES}
+            # featured landing view: main-VCT opponent whose best card has a real league-wide effect
+            if name not in OWN and t.get("circuit") == "VCT":
+                for sd in SIDES:
+                    cards = insights[sd]["them"]
+                    if cards and cards[0]["worth"]["effect"] in ("helps", "hurts"):
+                        sc = score({**next(c for c in mcells if c["side"] == sd and c["ability"] == cards[0]["ability"]
+                                           and c["zone"] == cards[0]["zone"])})
+                        if sc > featured_score:
+                            featured, featured_score = {"team_id": tid, "map": mp, "side": sd}, sc
+            maps_out[mp] = {"rounds": tm["rounds"], "attack_rounds": tm["attack_rounds"],
+                            "defense_rounds": tm["defense_rounds"], "sides": sides, "insights": insights}
         doc = {"team_id": tid, "team_name": name, "maps": maps_out}
         _assert_no_forbidden(doc, f"teams/{tid}.json")
         written.append(_write_json(teams_dir / f"{tid}.json", doc))
@@ -168,6 +182,7 @@ def export(con, out: pathlib.Path, min_team_rounds: int = 100,
         "maps": maps,
         "abilities": abilities,
         "teams": index_teams,
+        "featured": featured,
     }
     _assert_no_forbidden(index, "index.json")
     written.append(_write_json(out / "index.json", index))

@@ -1,9 +1,22 @@
-"""Insight text for the app. Pure functions over aggregate mart rows; no DB access."""
+"""Insight text for the app. Pure functions over aggregate mart rows; no DB access.
+
+Every card answers three things, in coach language:
+  1. the habit: what they do, from where, how often (frequency word + "x of y rounds"),
+  2. does it matter: what that cast is worth league-wide, in rounds, or "no real effect",
+  3. the action, which depends on both.
+Single-team impact is too noisy to claim (docs/METHODOLOGY.md), so "worth" is always the
+league-wide effect of that ability from that spot on that side.
+
+Cards are written for two viewers: scouting an opponent ("them" / "you") and self-scouting
+(the team reading about itself). Thresholds below are the only place these words are defined;
+app/src/data.ts mirrors `worth()` for the table and is parity-tested.
+"""
 from __future__ import annotations
 
 from decimal import ROUND_HALF_UP, Decimal
 
 CONF = {"solid": "🟢", "maybe": "🟡", "too_few": "🔴"}
+CONF_ORDER = {"too_few": 0, "maybe": 1, "solid": 2}
 
 _SPECIAL_LABELS = {"kayo": "KAY/O", "kay/o": "KAY/O"}
 
@@ -15,6 +28,9 @@ MOVEMENT_ABILITIES = {
 }
 
 MIN_INSIGHT_ROUNDS_WITH_CAST = 8
+NO_EFFECT_PP = 0.01          # |worth| below 1 pp -> "no real effect"
+SLIGHT, CLEAR = 0.025, 0.05  # magnitude words
+EXPECT_AT = 0.50             # never say "expect" below 50% of rounds
 
 
 def label(slug: str | None) -> str:
@@ -39,7 +55,7 @@ def pct(x: float | None) -> int | None:
 
 
 def pp(x: float | None) -> str | None:
-    """Probability delta -> signed percentage points with one decimal (0.014 -> '+1.4 pp')."""
+    """Probability delta -> signed percentage points (kept for the methodology page, not the UI)."""
     if x is None:
         return None
     v = (_dec(x) * 100).quantize(Decimal("0.1"), rounding=ROUND_HALF_UP)
@@ -52,6 +68,21 @@ def _side_word(side: str) -> str:
     return "attack" if side == "attacker" else "defense"
 
 
+def is_spawn(zone: str) -> bool:
+    return zone.endswith(" Spawn")
+
+
+def frequency_word(rate: float) -> str:
+    """How OFTEN, in words. >=60% almost always, 35-60% often, 15-35% sometimes, else occasionally."""
+    if rate >= 0.60:
+        return "almost always"
+    if rate >= 0.35:
+        return "often"
+    if rate >= 0.15:
+        return "sometimes"
+    return "occasionally"
+
+
 def when(seconds: float | None) -> str:
     """Median first-cast time -> plain timing phrase."""
     if seconds is None:
@@ -62,34 +93,101 @@ def when(seconds: float | None) -> str:
     return f"about {s} s into the round"
 
 
-def usage_insight(cell: dict, team_name: str) -> dict:
+def worth(li: float | None, se: float | None) -> dict:
+    """League-wide worth of a cast, in coach words, from the CASTER's side.
+
+    Returns {effect: 'helps'|'hurts'|'none'|'unknown', size: 'slightly'|'clearly'|'strongly'|None,
+             per_rounds: N (about 1 round swung per N rounds it is used) or None}.
+    'none' when |worth| < 1 pp or the 95% interval crosses zero.
+    """
+    if li is None or se is None:
+        return {"effect": "unknown", "size": None, "per_rounds": None}
+    if abs(li) < NO_EFFECT_PP or abs(li) <= 1.96 * se:
+        return {"effect": "none", "size": None, "per_rounds": None}
+    size = "slightly" if abs(li) < SLIGHT else "clearly" if abs(li) < CLEAR else "strongly"
+    return {"effect": "helps" if li > 0 else "hurts", "size": size,
+            "per_rounds": max(2, int(1 / abs(li) + 0.5))}  # half-up, same as JS Math.round
+
+
+def worth_text(w: dict, who: str) -> str:
+    """'slightly helps them (about 1 extra round won for every 40 rounds they use it)'."""
+    if w["effect"] == "none":
+        return "makes no real difference to who wins the round"
+    if w["effect"] == "unknown":
+        return "has too little league data to say whether it matters"
+    pronoun = "them" if who == "them" else "you"
+    subj = "they" if who == "them" else "you"
+    if w["effect"] == "helps":
+        return (f"{w['size']} helps {pronoun} (about 1 extra round won for every "
+                f"{w['per_rounds']} rounds {subj} use it)")
+    return (f"{w['size']} hurts {pronoun} (about 1 round lost for every "
+            f"{w['per_rounds']} rounds {subj} use it)")
+
+
+def claim_confidence(cell: dict, w: dict) -> str:
+    """How SURE we are about the whole card: the habit AND the worth claim (sample size + significance)."""
+    edge = cell.get("usage_edge_confidence") or "too_few"
+    n = cell.get("league_rounds_with_cast") or 0
+    if w["effect"] in ("helps", "hurts"):
+        worth_conf = cell.get("league_impact_confidence") or "too_few"
+    elif w["effect"] == "none":
+        worth_conf = "solid" if n >= 200 else "maybe" if n >= 50 else "too_few"
+    else:
+        worth_conf = "too_few"
+    return min(edge, worth_conf, key=lambda c: CONF_ORDER[c])
+
+
+def _action(cell: dict, w: dict, who: str) -> str:
+    ability, agent, zone = label(cell["ability"]), label(cell["agent"]), cell["zone"]
+    rate = cell["usage_rate"]
+    t = when(cell.get("median_cast_s"))
+    t_clause = f" {t}" if t else ""
+    moves = cell["ability"] in MOVEMENT_ABILITIES
+    thing = f"{agent} leaving {zone}" if moves else f"{ability} from {zone}"
+    if who == "self":
+        if w["effect"] == "helps":
+            return f"It works, but it is readable: vary when or where you use {ability} so opponents can't key on it."
+        if w["effect"] == "hurts":
+            return f"Predictable and it costs rounds league-wide: rethink {ability} from {zone}."
+        return f"Predictable without winning you rounds: {ability} may do more somewhere else."
+    if w["effect"] == "hurts":
+        return f"No need to play around it; this tends to cost them."
+    if w["effect"] in ("none", "unknown"):
+        return f"Good to know, but don't over-prepare for {thing}."
+    if rate >= EXPECT_AT:
+        return f"Expect {thing}{t_clause}, and plan how you'll deny it."
+    if rate >= 0.15:
+        return f"Watch for {thing}{t_clause}; it pays off for them when it comes."
+    return f"Rare, but worth a check{t_clause}: {thing} pays off for them when it comes."
+
+
+def usage_insight(cell: dict, team_name: str, who: str = "them") -> dict:
+    """One card. who='them' when scouting an opponent, 'self' when the team reads about itself."""
     ability, agent, zone, side = cell["ability"], cell["agent"], cell["zone"], cell["side"]
     rwc, rp = cell["rounds_with_cast"], cell["rounds_played"]
     ab_l, ag_l = label(ability), label(agent)
     moves = ability in MOVEMENT_ABILITIES
+    freq = frequency_word(cell["usage_rate"])
     verb = "starts" if moves else "uses"
-    text = (f"{team_name} {ag_l} {verb} {ab_l} from {zone} in {rwc}/{rp} {_side_word(side)} rounds "
-            f"({pct(cell['usage_rate'])}%), vs {pct(cell['league_usage_rate'])}% for other {ag_l} players.")
-    li, se = cell.get("league_impact"), cell.get("league_impact_se")
-    if cell.get("league_impact_confidence") == "solid" and li is not None:
-        text += f" League-wide, that cast is worth {pp(li)} of round win probability."
-    t = when(cell.get("median_cast_s"))
-    t_clause = f", usually {t}" if t else ""
+    more = " (more than other teams do)" if freq == "occasionally" else ""
+    subject = f"{team_name} {ag_l}" if who == "them" else f"Your {ag_l}"
+    habit = (f"{subject} {freq} {verb} {ab_l} from {zone}{more}: {rwc} of the {rp} "
+             f"{_side_word(side)} rounds {'they' if who == 'them' else 'you'} played {ag_l} "
+             f"({pct(cell['usage_rate'])}%), vs {pct(cell['league_usage_rate'])}% for other {ag_l} players.")
     if moves:
-        advice = (f"Expect {ag_l} to move out of {zone}{t_clause}. "
-                  f"Where they end up is not in the data.")
-    elif side == "defender":
-        # "from", not "at": the zone is where it was cast; lineups land elsewhere
-        advice = f"Expect {ab_l} from {zone}{t_clause}."
-    else:
-        advice = f"Expect {ab_l} from {zone}{t_clause}; plan to play around it."
-    ci = None if li is None or se is None else [li - 1.96 * se, li + 1.96 * se]
-    conf = cell.get("usage_edge_confidence")
+        habit += " Where they end up is not in the data."
+    w = worth(cell.get("league_impact"), cell.get("league_impact_se"))
+    matters = f"League-wide, this {worth_text(w, 'them' if who == 'them' else 'you')}."
+    conf = claim_confidence(cell, w)
+    li, se = cell.get("league_impact"), cell.get("league_impact_se")
     return {
-        "text": text,
-        "advice": advice,
+        "habit": habit,
+        "matters": matters,
+        "action": _action(cell, w, who),
+        "frequency": freq,
+        "worth": w,
         "confidence": conf,
-        "badge": CONF.get(conf, CONF["too_few"]),
+        "badge": CONF[conf],
         "evidence": {
             "rounds_with_cast": rwc,
             "rounds_played": rp,
@@ -98,7 +196,7 @@ def usage_insight(cell: dict, team_name: str) -> dict:
             "league_usage_rate": cell.get("league_usage_rate"),
             "usage_z": cell.get("usage_z"),
             "league_impact": li,
-            "league_impact_ci": ci,
+            "league_impact_ci": None if li is None or se is None else [li - 1.96 * se, li + 1.96 * se],
             "league_rounds_with_cast": cell.get("league_rounds_with_cast"),
             "median_cast_s": cell.get("median_cast_s"),
             "movement": moves,
@@ -111,30 +209,36 @@ def usage_insight(cell: dict, team_name: str) -> dict:
     }
 
 
-def _score(cell: dict) -> float:
-    return cell["usage_z"] * (1.5 if cell.get("league_impact_confidence") == "solid" else 1.0)
+def score(cell: dict) -> float:
+    """Rank = habit strength × does-it-matter × how sure. A real effect outranks a bigger habit
+    that does nothing; with no real effect the habit still counts, at a quarter weight."""
+    w = worth(cell.get("league_impact"), cell.get("league_impact_se"))
+    matters = min(abs(cell["league_impact"]) / 0.03, 1.0) if w["effect"] in ("helps", "hurts") else 0.0
+    sure = {"solid": 1.0, "maybe": 0.6, "too_few": 0.2}[claim_confidence(cell, w)]
+    return max(cell["usage_z"], 0.0) * (0.25 + matters) * sure
 
 
-def top_insights(cells: list[dict], team_name: str, map: str, n: int = 3) -> list[dict]:
-    """Strongest 'this team over-uses X from Y' tells for one map, at most one per (ability, side)."""
+def top_insights(cells: list[dict], team_name: str, map: str, side: str, n: int = 3,
+                 who: str = "them") -> list[dict]:
+    """Best cards for one map and side; at most one per ability. Spawn casts are excluded (noise)."""
     cands = [
         c for c in cells
         if c.get("map", map) == map
+        and c["side"] == side
         and c["zone"] != "ALL"
-        and c.get("usage_edge_confidence") == "solid"
+        and not is_spawn(c["zone"])
+        and c.get("usage_edge_confidence") in ("solid", "maybe")
         and c["usage_rate"] > c["league_usage_rate"]
         and c["rounds_with_cast"] >= MIN_INSIGHT_ROUNDS_WITH_CAST
     ]
-    cands.sort(key=lambda c: (-_score(c), c["ability"], c["zone"], c["side"]))
-    seen: set[tuple[str, str]] = set()
+    cands.sort(key=lambda c: (-score(c), c["ability"], c["zone"]))
+    seen: set[str] = set()
     out: list[dict] = []
     for c in cands:
-        key = (c["ability"], c["side"])
-        if key in seen:
+        if c["ability"] in seen:
             continue
-        seen.add(key)
-        ins = usage_insight({**c, "map": map}, team_name)
-        out.append(ins)
+        seen.add(c["ability"])
+        out.append(usage_insight({**c, "map": map}, team_name, who))
         if len(out) >= n:
             break
     return out

@@ -7,8 +7,8 @@ Built for the Cloud9 x JetBrains "Sky's The Limit" Hackathon 2026 (Category 1).
 ## Setup
 ```bash
 make setup   # venv + deps
-make data    # sparse-checkout of the GRID starter data into data/ (gitignored)
-make build   # data/ -> build/qtfy.duckdb (gitignored)
+make data    # sparse-checkout of the GRID starter data into ../stl-hackathon-2026-grid-starter (override with STL_DATA_DIR)
+make build   # feeds -> build/stage/*.parquet -> build/qtfy.duckdb (all gitignored)
 make export  # aggregate-only JSON -> app/data/
 ```
 

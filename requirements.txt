@@ -1,3 +1,4 @@
 duckdb>=1.2
 zstandard>=0.23
 pytest>=8
+pyarrow>=20

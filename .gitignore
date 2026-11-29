@@ -4,6 +4,7 @@ claude.md
 .claude/
 
 # --- GRID data license: never commit raw or derived data ---
+stl-hackathon-2026-grid-starter/
 data/
 build/
 *.duckdb
@@ -14,6 +15,7 @@ build/
 *.parquet
 *.csv
 *.arrow
+*.sqlite
 *.feather
 # Aggregates for the app are the one exception (review every file before committing)
 !app/data/

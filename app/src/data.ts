@@ -22,7 +22,7 @@ export interface Index {
 
 export interface Cell {
   ability: string; agent: string; zone: string;
-  rounds_played: number; rounds_with_cast: number; casts: number;
+  rounds_played: number; rounds_with_cast: number; casts: number; median_cast_s: number | null;
   usage_rate: number; league_usage_rate: number; usage_z: number;
   impact: number | null; impact_ci_lo: number | null; impact_ci_hi: number | null;
   win_rate_with: number | null; win_rate_without: number | null;
@@ -98,9 +98,11 @@ export function toMap(m: MapMeta, x: number, y: number): [number, number] {
 }
 
 export function label(slug: string): string {
-  if (slug === "kayo") return "KAY/O";
+  if (slug === "kayo" || slug === "kay/o") return "KAY/O";
   return slug.split("-").map((w) => w.charAt(0).toUpperCase() + w.slice(1)).join(" ");
 }
+/** Median first-cast time, seconds after barriers drop. */
+export const secs = (x: number | null) => (x === null ? "–" : `${Math.round(x)} s`);
 export const pct = (x: number) => `${Math.round(x * 100)}%`;
 export const pp = (x: number) => `${x >= 0 ? "+" : "−"}${Math.abs(x * 100).toFixed(1)} pp`;
 export const sideWord = (s: Side) => (s === "attacker" ? "attack" : "defense");

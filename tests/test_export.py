@@ -10,7 +10,7 @@ import duckdb
 import pytest
 
 from export import run
-from export.insights import CONF, label, pct, pp, top_insights, usage_insight
+from export.insights import CONF, label, pct, pp, top_insights, usage_insight, when
 
 FORBIDDEN = {"event_id", "game_id", "round_num", "series_id", "player_id", "occurred_at"}
 
@@ -53,7 +53,7 @@ def test_pp_signed_one_decimal():
 def cell(**kw) -> dict:
     base = dict(
         map="ascent", side="attacker", ability="dark-cover", agent="omen", zone="A Main",
-        rounds_played=40, rounds_with_cast=20, casts=25,
+        rounds_played=40, rounds_with_cast=20, casts=25, median_cast_s=14.6,
         usage_rate=0.5, usage_shrunk=0.45, league_usage_rate=0.2, usage_z=4.0,
         league_impact=0.014, league_impact_se=0.005, league_rounds_with_cast=300,
         impact=0.01, impact_ci_lo=-0.01, impact_ci_hi=0.03,
@@ -70,7 +70,7 @@ def test_usage_insight_attacker_with_league_clause():
     assert ins["text"] == (
         "Sentinels Omen uses Dark Cover from A Main in 20/40 attack rounds (50%), "
         "vs 20% for other Omen players. League-wide, that cast is worth +1.4 pp of round win probability.")
-    assert ins["advice"] == "Expect Dark Cover from A Main early; plan to play around it."
+    assert ins["advice"] == "Expect Dark Cover from A Main, usually about 15 s into the round; plan to play around it."
     assert ins["confidence"] == "solid" and ins["badge"] == CONF["solid"] == "🟢"
     ev = ins["evidence"]
     assert ev["rounds_with_cast"] == 20 and ev["rounds_played"] == 40 and ev["casts"] == 25
@@ -95,7 +95,7 @@ def test_usage_insight_defender_both_variants():
     assert ins["text"] == (
         "FNATIC Viper uses Poison Cloud from B Site in 12/30 defense rounds (40%), "
         "vs 13% for other Viper players. League-wide, that cast is worth -0.7 pp of round win probability.")
-    assert ins["advice"] == "Expect Poison Cloud at B Site when you hit that area."
+    assert ins["advice"] == "Expect Poison Cloud from B Site, usually about 15 s into the round."
     assert ins["badge"] == "🟡"
     ins2 = usage_insight({**c, "league_impact_confidence": "too_few"}, "FNATIC")
     assert ins2["text"] == (
@@ -160,6 +160,7 @@ MART_COLS = [
     ("team_id", "VARCHAR"), ("team_name", "VARCHAR"), ("map", "VARCHAR"), ("side", "VARCHAR"),
     ("ability", "VARCHAR"), ("agent", "VARCHAR"), ("zone", "VARCHAR"),
     ("rounds_played", "BIGINT"), ("rounds_with_cast", "BIGINT"), ("casts", "HUGEINT"),
+    ("median_cast_s", "DOUBLE"),
     ("usage_rate", "DOUBLE"), ("usage_shrunk", "DOUBLE"), ("league_usage_rate", "DOUBLE"),
     ("usage_z", "DOUBLE"), ("league_impact", "DOUBLE"), ("league_impact_se", "DOUBLE"),
     ("league_rounds_with_cast", "BIGINT"), ("raw_impact", "DOUBLE"), ("raw_se", "DOUBLE"),
@@ -203,7 +204,7 @@ def build_synthetic(con) -> None:
 
     def m(**kw):
         d = dict(team_id="t1", team_name="Alpha", map="ascent", side="attacker", ability="dark-cover",
-                 agent="omen", zone="A Main", rounds_played=36, rounds_with_cast=18, casts=22,
+                 agent="omen", zone="A Main", rounds_played=36, rounds_with_cast=18, casts=22, median_cast_s=12.0,
                  usage_rate=0.5, usage_shrunk=0.4512345, league_usage_rate=0.2, usage_z=4.123456789,
                  league_impact=0.0141234, league_impact_se=0.004, league_rounds_with_cast=320,
                  raw_impact=0.02, raw_se=0.01, impact=0.015, impact_se=0.008, shrink_weight=0.3,
@@ -359,3 +360,25 @@ def test_index_teams_carry_circuit_and_region(con, tmp_path):
     assert teams["t1"]["events"] == ["VCT Americas - Stage 1 2025"]
     if "t3" in teams:  # no context row -> safe defaults
         assert (teams["t3"]["circuit"], teams["t3"]["region"], teams["t3"]["events"]) == ("VCT", "International", [])
+
+
+def test_movement_ability_never_implies_a_destination():
+    """Shrouded Step: the data has the start point only (user-reported wording issue)."""
+    c = cell(map="sunset", ability="shrouded-step", zone="A Lobby", rounds_played=36, rounds_with_cast=9,
+             usage_rate=0.25, league_usage_rate=0.065, median_cast_s=1.6, league_impact_confidence="maybe")
+    ins = usage_insight(c, "Paper Rex")
+    assert ins["text"] == ("Paper Rex Omen starts Shrouded Step from A Lobby in 9/36 attack rounds (25%), "
+                           "vs 7% for other Omen players.")
+    assert ins["advice"] == ("Expect Omen to move out of A Lobby, usually right as barriers drop. "
+                             "Where they end up is not in the data.")
+    assert ins["evidence"]["movement"] is True and ins["evidence"]["median_cast_s"] == 1.6
+
+
+def test_timing_phrase_and_missing_timing():
+    assert when(None) == "" and when(3.2) == "right as barriers drop" and when(41.4) == "about 41 s into the round"
+    ins = usage_insight(cell(median_cast_s=None), "Sentinels")
+    assert ins["advice"] == "Expect Dark Cover from A Main; plan to play around it."
+
+
+def test_kayo_slug_label():
+    assert label("kay/o") == "KAY/O"

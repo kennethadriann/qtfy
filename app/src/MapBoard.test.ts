@@ -14,7 +14,7 @@ const meta: MapMeta = {
 
 function cell(p: Partial<Cell> & Pick<Cell, "ability" | "zone">): Cell {
   return {
-    agent: "x", rounds_played: 10, rounds_with_cast: 5, casts: 5,
+    agent: "x", rounds_played: 10, rounds_with_cast: 5, casts: 5, median_cast_s: null,
     usage_rate: 0.5, league_usage_rate: 0.3, usage_z: 0,
     impact: null, impact_ci_lo: null, impact_ci_hi: null,
     win_rate_with: null, win_rate_without: null,

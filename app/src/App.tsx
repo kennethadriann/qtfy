@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import {
   type Cell, type Circuit, type IndexTeam, type LeagueCell, type MapMeta, type Side, type Team,
-  CONF_TEXT, EDGE_TEXT, label, loadIndex, loadLeague, loadMaps, loadTeam, pct, pp, sideWord,
+  CONF_TEXT, EDGE_TEXT, label, secs, loadIndex, loadLeague, loadMaps, loadTeam, pct, pp, sideWord,
 } from "./data";
 import { MapBoard, type Mode, summarise } from "./MapBoard";
 
@@ -249,6 +249,7 @@ export default function App() {
                   <th scope="col" className="num">Rounds</th>
                   <th scope="col" className="num">Them</th>
                   <th scope="col" className="num">League</th>
+                  <th scope="col" className="num">When</th>
                   <th scope="col" className="num">Worth</th>
                   <th scope="col">Versus league</th>
                 </tr>
@@ -264,6 +265,7 @@ export default function App() {
                       <td className="num">{c.rounds_with_cast}/{c.rounds_played}</td>
                       <td className="num strong"><span className="mark">{pct(c.usage_rate)}</span></td>
                       <td className="num">{pct(c.league_usage_rate)}</td>
+                      <td className="num" title="Median seconds after barriers drop, first cast of the round">{secs(c.median_cast_s)}</td>
                       <td className={`num ${l?.league_impact_confidence === "solid" ? "strong" : "muted"}`}
                           title={l ? `${l.league_rounds_with_cast} cast-rounds league-wide. ${l.league_impact_confidence === "solid" ? "Clearly different from zero." : "Could be zero: not enough evidence to call it."}` : ""}>
                         {worthOk ? pp(l!.league_impact!) : "–"}
@@ -280,6 +282,8 @@ export default function App() {
           )}
           <p className="footnote">
             <b>Them</b> is the share of rounds this team used the utility from that spot, counting only rounds they had the agent.
+            <b> From</b> is where the player stood when casting: the data records every cast, but not where smokes,
+            flashes or teleports land. <b>When</b> is the typical time after barriers drop.
             <b> Worth</b> is how much, league-wide, that cast moves round win probability in the next 10 seconds compared with
             similar moments without it; bold values are clearly different from zero, grey ones could be zero.
             Single-team impact is too noisy to trust, so it is not shown as a claim.

@@ -81,3 +81,12 @@ describe("loadTeam", () => {
     expect(m.sides.defender).toEqual([]);
   });
 });
+
+import { secs } from "./data";
+describe("timing and kay/o", () => {
+  it("formats seconds and the kay/o slug", () => {
+    expect(secs(1.6)).toBe("2 s");
+    expect(secs(null)).toBe("–");
+    expect(label("kay/o")).toBe("KAY/O");
+  });
+});

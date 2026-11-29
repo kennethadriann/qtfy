@@ -29,7 +29,7 @@ MIN_CELL_ROUNDS_WITH_CAST = 5
 SIDES = ("attacker", "defender")
 
 CELL_FIELDS = [
-    "ability", "agent", "zone", "rounds_played", "rounds_with_cast", "casts",
+    "ability", "agent", "zone", "rounds_played", "rounds_with_cast", "casts", "median_cast_s",
     "usage_rate", "usage_shrunk", "league_usage_rate", "usage_z",
     "league_impact", "league_impact_se", "league_rounds_with_cast",
     "impact", "impact_ci_lo", "impact_ci_hi", "win_rate_with", "win_rate_without",
@@ -38,7 +38,7 @@ CELL_FIELDS = [
 # Team files are columnar ({"cols": [...], "rows": [[...]]}) and omit league_* fields, which live
 # once in league.json, so the app ships ~4x less JSON.
 TEAM_CELL_FIELDS = [
-    "ability", "agent", "zone", "rounds_played", "rounds_with_cast", "casts",
+    "ability", "agent", "zone", "rounds_played", "rounds_with_cast", "casts", "median_cast_s",
     "usage_rate", "league_usage_rate", "usage_z",
     "impact", "impact_ci_lo", "impact_ci_hi", "win_rate_with", "win_rate_without",
     "usage_confidence", "usage_edge_confidence", "impact_confidence",

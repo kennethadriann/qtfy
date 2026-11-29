@@ -37,6 +37,11 @@ Calibration: predicted vs observed win rate agrees within ~2 pts in every decile
 ## Zones
 Cast positions (supplement 3D position when available, else GRID caster position) are mapped to the nearest valorant-api callout (`models/40_zones.sql`; median distance 7.9 m). For damaging utility, victim positions give a landing-zone proxy (`fct_ability_hits`). Non-damaging utility has no landing point in the data, so zones read as **"cast from"**.
 
+**What the data does and does not record.** GRID logs every cast as a `player-used-ability` event, damaging or not (e.g. 34k Omen Shrouded Steps, 131k Omen smokes). The supplement adds the caster's exact 3D position and aim at that moment. What is missing for non-damaging utility is where it *lands*: where a smoke blooms, a flash pops, or a teleport ends. The insight text is written to match:
+- Every sentence says "**from** {zone}", including on defense, because lineups land somewhere else.
+- Movement abilities (Shrouded Step, From the Shadows, Tailwind, Updraft, Blast Pack, Gatecrash, Rendezvous, High Gear, Light Speed, Dimensional Drift) say "**starts** … from {zone}" and the advice states that the destination is not in the data.
+- Timing comes from the data, not from the template: the median time of the first cast per round, after barriers drop ("right as barriers drop" when ≤ 5 s).
+
 ## Utility impact score (`models/50_utility_impact.sql`)
 For each live-phase cast (1,016,128 casts):
 

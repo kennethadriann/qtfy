@@ -66,6 +66,7 @@ WHERE rp.agent IS NOT NULL;
 CREATE OR REPLACE TABLE fct_round_ability AS   -- one row per team × round × ability × zone
 SELECT c.team_id, c.game_id, c.round_num, c.map, c.side, c.ability, coalesce(c.zone, 'Unknown') AS zone,
        any_value(aa.agent) AS agent, count(*) AS casts, avg(c.impact) AS impact, avg(c.delta10) AS delta10,
+       min(c.round_time_s) AS first_cast_s,
        bool_or(c.round_won) AS round_won
 FROM fct_cast_impact c
 JOIN ref_maps m ON m.map = c.map AND m.in_scope
@@ -74,11 +75,11 @@ GROUP BY c.team_id, c.game_id, c.round_num, c.map, c.side, c.ability, coalesce(c
 
 CREATE OR REPLACE TABLE mart_utility_impact AS
 WITH ra AS (
-    SELECT team_id, game_id, round_num, map, side, ability, zone, agent, casts, impact, round_won
+    SELECT team_id, game_id, round_num, map, side, ability, zone, agent, casts, impact, round_won, first_cast_s
     FROM fct_round_ability
     UNION ALL
     SELECT team_id, game_id, round_num, map, side, ability, 'ALL', any_value(agent),
-           sum(casts), sum(impact * casts) / sum(casts), bool_or(round_won)
+           sum(casts), sum(impact * casts) / sum(casts), bool_or(round_won), min(first_cast_s)
     FROM fct_round_ability GROUP BY team_id, game_id, round_num, map, side, ability, agent
 ),
 played AS (   -- rounds the team fielded the agent that owns the ability
@@ -95,7 +96,8 @@ agg AS (
     SELECT team_id, map, side, ability, zone, agent,
            count(*) AS rounds_with_cast, sum(casts) AS casts,
            avg(impact) AS mean_impact, coalesce(var_samp(impact), 0) AS var_team,
-           avg(round_won::INT) AS win_rate_with
+           avg(round_won::INT) AS win_rate_with,
+           median(first_cast_s) AS median_cast_s   -- seconds after barriers drop, first cast per round
     FROM ra GROUP BY ALL
 ),
 cell AS (
@@ -145,7 +147,7 @@ final AS (
     FROM shrunk s
 )
 SELECT f.team_id, t.team_name, f.map, f.side, f.ability, f.agent, f.zone,
-       f.rounds_played, f.rounds_with_cast, f.casts,
+       f.rounds_played, f.rounds_with_cast, f.casts, f.median_cast_s,
        f.usage_rate, f.usage_shrunk, f.league_usage_rate, f.usage_z,
        f.league_mean_impact AS league_impact, f.league_se AS league_impact_se,
        f.league_rounds_with_cast,

@@ -17,7 +17,10 @@ import duckdb
 import pyarrow as pa
 import pyarrow.parquet as pq
 
-from pipeline.config import DATA_DIR, DB_PATH, MODELS_DIR, STAGE_DIR
+from pipeline.config import DATA_DIR, DB_PATH, MODELS_DIR, ROOT, STAGE_DIR
+
+# Models 10-39 + 90 build facts/features; 40-89 are marts that need fct_winprob (pipeline.winprob).
+CORE = lambda name: name[:1] in "123" or name.startswith("9")
 from pipeline.parse_feed import parse_series, parse_supplement
 
 S, I, F, B, T = pa.string(), pa.int64(), pa.float64(), pa.bool_(), pa.timestamp("ms", tz="UTC")
@@ -98,6 +101,13 @@ def stage(series: list[dict], force: bool, workers: int):
     return failed
 
 
+def run_models(con, select):
+    for sql in sorted(MODELS_DIR.glob("*.sql")):
+        if select(sql.name):
+            print(f"  model {sql.name}", flush=True)
+            con.execute(sql.read_text().replace("{{ASSETS}}", (ROOT / "assets").as_posix()))
+
+
 def build_db():
     DB_PATH.parent.mkdir(parents=True, exist_ok=True)
     con = duckdb.connect(str(DB_PATH))
@@ -110,9 +120,7 @@ def build_db():
                     f"SELECT * FROM read_csv('{path}', all_varchar=true) WHERE title = 'val'")
     con.execute(f"CREATE OR REPLACE TABLE meta_series AS SELECT * FROM "
                 f"read_csv('{(DATA_DIR / 'val' / 'series.csv').as_posix()}', all_varchar=true)")
-    for sql in sorted(MODELS_DIR.glob("*.sql")):
-        print(f"  model {sql.name}", flush=True)
-        con.execute(sql.read_text())
+    run_models(con, CORE)
     con.close()
 
 

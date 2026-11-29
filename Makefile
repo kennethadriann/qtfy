@@ -1,6 +1,6 @@
 PY := .venv/bin/python
 
-.PHONY: setup data build winprob export test app check-license
+.PHONY: setup data build winprob marts all export test app check-license
 
 setup:
 	python3 -m venv .venv && .venv/bin/pip install -r requirements.txt
@@ -20,6 +20,11 @@ build:
 
 winprob:
 	$(PY) -m pipeline.winprob
+
+marts:
+	$(PY) -m pipeline.marts
+
+all: build winprob marts export
 
 export:
 	$(PY) -m export.run

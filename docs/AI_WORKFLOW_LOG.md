@@ -30,4 +30,11 @@ Cover, one test each:
 Do not modify anything under pipeline/ or models/. If a test reveals a real bug, keep the test, mark it @pytest.mark.xfail(reason='...') and explain the bug in the reason. Do not git commit.
 Acceptance: '.venv/bin/python -m pytest -q tests/test_parse_feed.py' exits 0.
 **Log:** `docs/junie-runs/20261129-144041.log`
+**Session:** `session-261129-144044-1nzs` · **Cost:** $0.37
 **Outcome:** ✅ accepted. Reviewed diff: only `tests/test_parse_feed.py` added (266 lines), fixtures are synthetic in `tmp_path`, no licensed data paths, `pipeline/` untouched. 8/8 pass; no parser bugs surfaced. Claude Code kept the parser design; Junie wrote the test harness (`Feed` builder) and cases.
+
+## Junie run 20261129-150116
+**Task:** Smoke test of headless mode. Read-only: do not create, modify or delete any file. Run 'source .venv/bin/activate && python --version && python -m pytest -q tests' and report (1) the Python version and the path of the python executable used, (2) the pytest summary line. Do not open anything outside this repository.
+**Log:** `docs/junie-runs/20261129-150116.log`
+**Session:** `session-261129-150117-fhn7` · **Cost:** $0.12
+**Outcome:** ✅ accepted. Headless smoke test passed: 18 s, Junie ran pytest inside `.venv` (Python 3.15.0), changed no files. Confirmed JSON output carries `sessionId`, `changes` and `llmUsage` (per-model cost), so `scripts/junie.sh` now appends session + cost to this log automatically.

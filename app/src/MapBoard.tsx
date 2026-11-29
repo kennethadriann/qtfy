@@ -57,12 +57,84 @@ export function summarise(meta: MapMeta, cells: Cell[], league: LeagueCell[]): Z
   return out;
 }
 
+export interface LabelItem { zone: string; u: number; v: number; r: number; priority: number }
+export interface LabelPos { x: number; y: number }
+export interface PlaceOpts {
+  gap?: number;                                    // space between circle and label box
+  obstacles?: { u: number; v: number; r: number }[]; // extra circles (without labels) to keep clear of
+}
+interface Box { x0: number; y0: number; x1: number; y1: number }
+
+export const LABEL_H = 0.026;
+export const labelWidth = (zone: string) => 0.0105 * zone.length + 0.006;
+const LABEL_GAP = 0.006;
+
+/** Label box centres around a circle, in preference order: above, below, right, left. */
+export function labelCandidates(it: LabelItem, gap = LABEL_GAP): LabelPos[] {
+  const w = labelWidth(it.zone), h = LABEL_H;
+  return [
+    { x: it.u, y: it.v - it.r - gap - h / 2 },
+    { x: it.u, y: it.v + it.r + gap + h / 2 },
+    { x: it.u + it.r + gap + w / 2, y: it.v },
+    { x: it.u - it.r - gap - w / 2, y: it.v },
+  ];
+}
+
+export function labelBox(zone: string, p: LabelPos): Box {
+  const w = labelWidth(zone), h = LABEL_H;
+  return { x0: p.x - w / 2, y0: p.y - h / 2, x1: p.x + w / 2, y1: p.y + h / 2 };
+}
+
+const overlaps = (a: Box, b: Box) => a.x0 < b.x1 && b.x0 < a.x1 && a.y0 < b.y1 && b.y0 < a.y1;
+const inside = (b: Box) => b.x0 >= 0 && b.y0 >= 0 && b.x1 <= 1 && b.y1 <= 1;
+
+/**
+ * Greedy label placement in the SVG unit square. Higher priority first; each label takes the first
+ * candidate (above, below, right, left) that stays inside the square and clears every placed label
+ * box and every other circle's bounding square. Labels that fit nowhere map to null (hidden).
+ */
+export function placeLabels(items: LabelItem[], opts: PlaceOpts = {}): Map<string, LabelPos | null> {
+  const gap = opts.gap ?? LABEL_GAP;
+  const circles = [
+    ...items.map((it, i) => ({ i, sq: { x0: it.u - it.r, y0: it.v - it.r, x1: it.u + it.r, y1: it.v + it.r } })),
+    ...(opts.obstacles ?? []).map((o) => ({ i: -1, sq: { x0: o.u - o.r, y0: o.v - o.r, x1: o.u + o.r, y1: o.v + o.r } })),
+  ];
+  // stable: ties keep input order, so the same input always gives the same output
+  const order = items.map((it, i) => ({ it, i })).sort((a, b) => b.it.priority - a.it.priority || a.i - b.i);
+  const placed: Box[] = [];
+  const out = new Map<string, LabelPos | null>();
+  for (const { it, i } of order) {
+    let pos: LabelPos | null = null;
+    for (const c of labelCandidates(it, gap)) {
+      const b = labelBox(it.zone, c);
+      if (!inside(b)) continue;
+      if (placed.some((p) => overlaps(p, b))) continue;
+      if (circles.some((o) => o.i !== i && overlaps(o.sq, b))) continue;
+      pos = c; placed.push(b);
+      break;
+    }
+    out.set(it.zone, pos);
+  }
+  return out;
+}
+
+/** Position for a label that must be shown: first candidate inside the square, collisions ignored. */
+function forcedLabel(it: LabelItem): LabelPos {
+  const cs = labelCandidates(it);
+  const c = cs.find((p) => inside(labelBox(it.zone, p))) ?? cs[0];
+  const w = labelWidth(it.zone);
+  return { x: Math.min(Math.max(c.x, w / 2), 1 - w / 2), y: Math.min(Math.max(c.y, LABEL_H / 2), 1 - LABEL_H / 2) };
+}
+
 interface Props {
   meta: MapMeta; zones: ZoneSummary[]; side: Side; mode: Mode; who: Who;
   selected: string | null; onSelect: (z: string | null) => void;
+  hovered?: string | null; onHover?: (z: string | null) => void;
+  pulseKey?: number;          // bump to restart the selected zone's pulse
 }
 
 const R_MIN = 0.012, R_MAX = 0.05;
+const radius = (z: ZoneSummary) => (z.top !== null ? R_MIN + (R_MAX - R_MIN) * Math.sqrt(Math.min(z.usage, 1)) : 0.006);
 
 /** Colour from the VIEWER's side: good for you (blue) / good for them (magenta). */
 function worthClass(w: Worth, who: Who): string {
@@ -72,21 +144,36 @@ function worthClass(w: Worth, who: Who): string {
   return goodForViewer ? " zone-you" : " zone-them";
 }
 
-export function MapBoard({ meta, zones, side, mode, who, selected, onSelect }: Props) {
+export function MapBoard({ meta, zones, side, mode, who, selected, onSelect, hovered = null, onHover, pulseKey = 0 }: Props) {
   const sorted = useMemo(() => [...zones].sort((a, b) => a.usage - b.usage), [zones]);
+  const labelItems = useMemo(() => zones.filter((z) => z.top !== null).map((z) => {
+    const r = radius(z);
+    return { zone: z.zone, u: z.u, v: z.v, r, priority: r + (z.zone === selected ? 1 : 0) };
+  }), [zones, selected]);
+  const placement = useMemo(() => placeLabels(labelItems, {
+    obstacles: zones.filter((z) => z.top === null).map((z) => ({ u: z.u, v: z.v, r: radius(z) })),
+  }), [labelItems, zones]);
+  const forced = [selected, hovered].filter((z, i, a): z is string => z !== null && a.indexOf(z) === i);
+  const labels = [
+    ...labelItems.filter((it) => !forced.includes(it.zone) && placement.get(it.zone))
+      .map((it) => ({ it, pos: placement.get(it.zone)!, top: false })),
+    ...forced.map((zn) => labelItems.find((it) => it.zone === zn)).filter((it): it is LabelItem => !!it)
+      .map((it) => ({ it, pos: placement.get(it.zone) ?? forcedLabel(it), top: true })),
+  ];
   return (
     <figure className="board" data-side={side}>
       <svg viewBox="0 0 1 1" role="group" aria-label={`${meta.name} minimap with utility zones`}>
         <image href={minimapUrl(meta.slug)} x="0" y="0" width="1" height="1" className="board-map" />
         {sorted.map((z) => {
           const active = z.top !== null;
-          const r = active ? R_MIN + (R_MAX - R_MIN) * Math.sqrt(Math.min(z.usage, 1)) : 0.006;
+          const r = radius(z);
           const isTell = active && z.top!.usage_edge_confidence === "solid" && z.edge > 0;
           let cls = "zone";
           if (!active) cls += " zone-empty";
           else if (mode === "habits") cls += isTell ? " zone-tell" : z.edge > 0 ? " zone-above" : " zone-below";
           else cls += worthClass(z.matterW, who);
           if (selected === z.zone) cls += " zone-selected";
+          if (hovered === z.zone) cls += " zone-hover";
           const strength = mode === "worth" && z.matter !== null && (z.matterW.effect === "helps" || z.matterW.effect === "hurts")
             ? 0.45 + 0.55 * Math.min(Math.abs(z.matter) / 0.05, 1) : 1;
           const shown = mode === "worth" ? z.topMatter : z.top;
@@ -94,16 +181,29 @@ export function MapBoard({ meta, zones, side, mode, who, selected, onSelect }: P
             ? `${z.zone} (where they stand when they use it): ${label(shown.ability)} in ${shown.rounds_with_cast}/${shown.rounds_played} rounds (${pct(shown.usage_rate)}), league ${pct(shown.league_usage_rate)}. ${worthShort(mode === "worth" ? z.matterW : z.worthW, who)}.`
             : `${z.zone}: no utility from here`;
           return (
-            <g key={z.zone} className={cls} data-zone={z.zone} transform={`translate(${z.u} ${z.v})`}
+            <g key={selected === z.zone ? `${z.zone}#${pulseKey}` : z.zone} className={cls} data-zone={z.zone}
+               transform={`translate(${z.u} ${z.v})`}
                role="button" tabIndex={active ? 0 : -1} aria-label={title} aria-pressed={selected === z.zone}
+               onMouseEnter={() => active && onHover?.(z.zone)} onMouseLeave={() => onHover?.(null)}
+               onFocus={() => active && onHover?.(z.zone)} onBlur={() => onHover?.(null)}
                onClick={() => active && onSelect(selected === z.zone ? null : z.zone)}
                onKeyDown={(e) => { if (active && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); onSelect(selected === z.zone ? null : z.zone); } }}>
               <title>{title}</title>
               <circle r={r} style={{ fillOpacity: active ? strength : 1 }} />
-              {active && <text y={-r - 0.008} className="zone-label">{z.zone}</text>}
             </g>
           );
         })}
+        <g className="zone-labels" aria-hidden="true">
+          {labels.map(({ it, pos, top }) => {
+            const w = labelWidth(it.zone);
+            const side = Math.abs(pos.x - it.u) < 1e-9 ? "middle" : pos.x > it.u ? "start" : "end";
+            const x = side === "middle" ? pos.x : side === "start" ? pos.x - w / 2 : pos.x + w / 2;
+            return (
+              <text key={it.zone} x={x} y={pos.y} textAnchor={side} dominantBaseline="central"
+                    className={`zone-label${top ? " zone-label-top" : ""}`} data-zone={it.zone}>{it.zone}</text>
+            );
+          })}
+        </g>
       </svg>
     </figure>
   );

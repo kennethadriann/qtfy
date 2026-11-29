@@ -42,6 +42,8 @@ export default function App() {
   const [agent, setAgent] = useState<string>("");
   const [ability, setAbility] = useState<string>("");
   const [zone, setZone] = useState<string | null>(null);
+  const [hoveredZone, setHoveredZone] = useState<string | null>(null);
+  const [pulse, setPulse] = useState(0);
 
   const idx = index.data;
   const teamEntry = idx?.teams.find((t) => t.team_id === teamId) ?? null;
@@ -92,8 +94,8 @@ export default function App() {
   const league = useAsync<Record<Side, LeagueCell[]> | undefined>(
     () => (map ? loadLeague(map) : Promise.resolve(undefined)), [map]);
 
-  useEffect(() => { setZone(null); setAgent(""); setAbility(""); }, [teamId, map]);
-  useEffect(() => { setZone(null); }, [side]);
+  useEffect(() => { setZone(null); setHoveredZone(null); setAgent(""); setAbility(""); }, [teamId, map]);
+  useEffect(() => { setZone(null); setHoveredZone(null); }, [side]);
 
   const meta: MapMeta | undefined = maps.data?.find((m) => m.slug === map);
   const tm = map ? team.data?.maps[map] : undefined;
@@ -121,7 +123,7 @@ export default function App() {
   const others = pool.filter((t) => !OWN_TEAMS.includes(t.team_name)).sort((a, b) => a.team_name.localeCompare(b.team_name));
 
   const showOnMap = (i: Insight) => {
-    setAgent(i.agent); setAbility(i.ability); setZone(i.zone);
+    setAgent(i.agent); setAbility(i.ability); setZone(i.zone); setPulse((n) => n + 1);
     const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
     document.querySelector(".board")?.scrollIntoView({ behavior: reduce ? "auto" : "smooth", block: "center" });
   };
@@ -260,7 +262,8 @@ export default function App() {
                       onClick={() => setMode("habits")}>How often</button>
             </div>
           </div>
-          <MapBoard meta={meta} zones={zones} side={side} mode={mode} who={who} selected={zone} onSelect={setZone} />
+          <MapBoard meta={meta} zones={zones} side={side} mode={mode} who={who} selected={zone} onSelect={setZone}
+                    hovered={hoveredZone} onHover={setHoveredZone} pulseKey={pulse} />
           <Legend mode={mode} side={side} who={who} />
         </div>
 
@@ -290,7 +293,12 @@ export default function App() {
                     const w = worth(l?.league_impact ?? null, l?.league_impact_se ?? null);
                     const conf = claimConfidence(c.usage_edge_confidence, w, l?.league_impact_confidence ?? null, l?.league_rounds_with_cast ?? 0);
                     return (
-                      <tr key={`${c.ability}|${c.zone}`}>
+                      <tr key={`${c.ability}|${c.zone}`} tabIndex={0}
+                          className={c.zone === hoveredZone || c.zone === zone ? "row-linked" : undefined}
+                          onMouseEnter={() => setHoveredZone(c.zone)} onMouseLeave={() => setHoveredZone(null)}
+                          onFocus={() => setHoveredZone(c.zone)} onBlur={() => setHoveredZone(null)}
+                          onClick={() => setZone(c.zone)}
+                          onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); setZone(c.zone); } }}>
                         <th scope="row">{label(c.ability)}<small>{label(c.agent)}</small></th>
                         {!zone && <td>{c.zone}</td>}
                         <td className="num">{c.rounds_with_cast}/{c.rounds_played}</td>

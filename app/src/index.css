@@ -121,11 +121,13 @@ h2 { font-family: "Barlow Condensed", sans-serif; font-weight: 700; font-size: 1
 .zone-selected circle { stroke-width: 0.007; animation: pulse 0.9s ease-out 2; }
 @keyframes pulse { 0% { stroke-width: 0.007; } 50% { stroke-width: 0.02; } 100% { stroke-width: 0.007; } }
 .zone:focus-visible { outline: none; }
+.zone-hover:not(.zone-selected) circle { stroke: var(--ink); stroke-width: 0.006; }
 .zone:focus-visible circle { stroke: var(--tell); stroke-width: 0.008; }
 .zone-label {
-  font-family: "Barlow Condensed", sans-serif; font-weight: 600; font-size: 0.022px; text-anchor: middle;
+  font-family: "Barlow Condensed", sans-serif; font-weight: 600; font-size: 0.022px;
   fill: var(--ink); paint-order: stroke; stroke: var(--paper); stroke-width: 0.006px; pointer-events: none;
 }
+.zone-label-top { font-weight: 700; }
 
 .legend { list-style: none; padding: 0; margin: 10px 0 0; display: flex; flex-wrap: wrap; gap: 6px 18px; font-size: 0.88rem; color: var(--ink-soft); }
 .legend li { display: flex; align-items: center; gap: 6px; }
@@ -150,6 +152,9 @@ h2 { font-family: "Barlow Condensed", sans-serif; font-weight: 700; font-size: 1
 .vs-fill { position: absolute; inset: 0 auto 0 0; border-radius: 4px; background: var(--tell); }
 .vs-tick { position: absolute; top: -3px; bottom: -3px; width: 2px; margin-left: -1px; background: var(--ink); }
 .worth { white-space: nowrap; }
+.cells tbody tr { cursor: pointer; }
+.cells tbody tr.row-linked { background: var(--board-deep); }
+.cells tbody tr:focus-visible { outline-offset: -3px; }
 .worth-none, .worth-unknown { color: var(--ink-soft); }
 .cells tr.above .mark { padding: 0 3px; background: linear-gradient(transparent 58%, color-mix(in srgb, var(--tell) 75%, transparent) 58%, color-mix(in srgb, var(--tell) 75%, transparent) 92%, transparent 92%); }
 @media (max-width: 560px) { .cells { font-size: 0.85rem; } .cells th, .cells td { padding: 6px 4px; } }

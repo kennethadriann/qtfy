@@ -32,7 +32,7 @@ export function summarise(meta: MapMeta, cells: Cell[], league: LeagueCell[]): Z
   const out: ZoneSummary[] = [];
   for (const co of meta.callouts) {
     const zone = zoneLabel(co);
-    if (zone.endsWith(" Spawn")) continue;        // spawn casts are noise for scouting
+    if (zone.startsWith("Attacker ") || zone.startsWith("Defender ")) continue;  // spawn-side areas: noise for scouting
     const [u, v] = toMap(meta, co.x, co.y);
     const list = byZone.get(zone) ?? [];
     const top = list.reduce<Cell | null>((a, c) => (!a || c.usage_z > a.usage_z ? c : a), null);
@@ -131,6 +131,8 @@ interface Props {
   selected: string | null; onSelect: (z: string | null) => void;
   hovered?: string | null; onHover?: (z: string | null) => void;
   pulseKey?: number;          // bump to restart the selected zone's pulse
+  /** The zone the page is about (the top card): drawn with a glow and a pinned label chip. */
+  spotlight?: { zone: string; kicker: string; title: string; value: string; sub: string; tone: "them" | "you" | "none" } | null;
 }
 
 const R_MIN = 0.012, R_MAX = 0.05;
@@ -144,7 +146,8 @@ function worthClass(w: Worth, who: Who): string {
   return goodForViewer ? " zone-you" : " zone-them";
 }
 
-export function MapBoard({ meta, zones, side, mode, who, selected, onSelect, hovered = null, onHover, pulseKey = 0 }: Props) {
+export function MapBoard({ meta, zones, side, mode, who, selected, onSelect, hovered = null, onHover, pulseKey = 0, spotlight = null }: Props) {
+  const spot = spotlight ? zones.find((z) => z.zone === spotlight.zone && z.top !== null) ?? null : null;
   const sorted = useMemo(() => [...zones].sort((a, b) => a.usage - b.usage), [zones]);
   const labelItems = useMemo(() => zones.filter((z) => z.top !== null).map((z) => {
     const r = radius(z);
@@ -162,8 +165,16 @@ export function MapBoard({ meta, zones, side, mode, who, selected, onSelect, hov
   ];
   return (
     <figure className="board" data-side={side}>
+      <div className="board-stage">
       <svg viewBox="0 0 1 1" role="group" aria-label={`${meta.name} minimap with utility zones`}>
+        <defs>
+          <radialGradient id="spot-glow">
+            <stop offset="0%" className={`glow-stop glow-${spotlight?.tone ?? "none"}`} stopOpacity="0.55" />
+            <stop offset="100%" className={`glow-stop glow-${spotlight?.tone ?? "none"}`} stopOpacity="0" />
+          </radialGradient>
+        </defs>
         <image href={minimapUrl(meta.slug)} x="0" y="0" width="1" height="1" className="board-map" />
+        {spot && <circle cx={spot.u} cy={spot.v} r={0.11} fill="url(#spot-glow)" aria-hidden="true" />}
         {sorted.map((z) => {
           const active = z.top !== null;
           const r = radius(z);
@@ -205,6 +216,15 @@ export function MapBoard({ meta, zones, side, mode, who, selected, onSelect, hov
           })}
         </g>
       </svg>
+      {spot && spotlight && (
+        <div className={`spot-chip${spot.u > 0.62 ? " spot-chip-left" : ""}`}
+             style={{ left: `${spot.u * 100}%`, top: `${spot.v * 100}%` }}>
+          <p className="spot-kicker">{spotlight.kicker}</p>
+          <p className="spot-title">{spotlight.title} <span className={`spot-value tone-${spotlight.tone}`}>{spotlight.value}</span></p>
+          <p className="spot-sub">{spotlight.sub}</p>
+        </div>
+      )}
+      </div>
     </figure>
   );
 }

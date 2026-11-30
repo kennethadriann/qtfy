@@ -69,7 +69,9 @@ def _side_word(side: str) -> str:
 
 
 def is_spawn(zone: str) -> bool:
-    return zone.endswith(" Spawn")
+    """Spawn-side areas (callout super regions 'Attacker Side' / 'Defender Side': spawns, Pearl's
+    Defender Water/Records, ...). Casts from there are round-start buffs or lineups: noise for scouting."""
+    return zone.startswith(("Attacker ", "Defender "))
 
 
 def frequency_word(rate: float) -> str:

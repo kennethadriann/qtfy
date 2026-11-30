@@ -82,7 +82,14 @@ type Columnar = { cols: string[]; rows: unknown[][] };
 const decode = <T,>(b: Columnar): T[] =>
   b.rows.map((r) => Object.fromEntries(b.cols.map((c, i) => [c, r[i]])) as T);
 
+export interface ModelScores { log_loss: number; brier: number; roc_auc: number | null; ece: number; n_rows: number; n_series: number }
+export interface Metrics {
+  n_rows: number; n_series: number; n_rounds: number;
+  holdout: { baseline: ModelScores; main: ModelScores };
+  calibration_main: { bin: number; mean_pred: number | null; mean_obs: number | null; n: number }[];
+}
 export const loadIndex = () => get<Index>("index.json");
+export const loadMetrics = () => get<Metrics>("winprob_metrics.json");
 export const loadMaps = () => get<MapMeta[]>("maps.json");
 export const loadLeague = (map: string) => get<Record<Side, LeagueCell[]>>(`league/${map}.json`);
 export async function loadTeam(id: string): Promise<Team> {

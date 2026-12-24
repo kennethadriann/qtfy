@@ -3,7 +3,7 @@
 import type { Brief, BriefCall, Combo, Conf, HabitRounds, HabitRoundsSide, Side, Watch } from "../data";
 
 export const EXAMPLE_TAG = "Example";
-export const EXAMPLE_LINE = "Made-up teams and numbers. Real match results stay on the coach's own computer because of the data licence.";
+export const EXAMPLE_LINE = "Made-up teams and numbers. Real match results stay on the coach's own computer because of the data license.";
 export const EXAMPLE_TEAM = "Example team";
 const MAP = "lotus";
 const PLAYED = "example match";

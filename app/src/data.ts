@@ -253,11 +253,11 @@ export function worthShort(w: Worth, who: Who): string {
 export function worthLong(w: Worth): string {
   if (w.effect === "setup") return "It is placed before barriers drop, so its value cannot be measured round by round.";
   if (w.per_rounds === null) return w.effect === "none"
-    ? "League-wide it does not change who wins the round (effect under 1 round in 100, or not clearly different from zero)."
-    : "Too few league rounds with this cast from here to say.";
+    ? "Across all teams it does not change who wins the round (effect under 1 round in 100, or not clearly different from zero)."
+    : "Too few rounds across all teams with this cast from here to say.";
   return w.effect === "helps"
-    ? `League-wide, about 1 extra round won for every ${w.per_rounds} rounds it is used.`
-    : `League-wide, about 1 round lost for every ${w.per_rounds} rounds it is used.`;
+    ? `Across all teams, about 1 extra round won for every ${w.per_rounds} rounds it is used.`
+    : `Across all teams, about 1 round lost for every ${w.per_rounds} rounds it is used.`;
 }
 
 const CONF_RANK: Record<Conf, number> = { too_few: 0, maybe: 1, solid: 2 };

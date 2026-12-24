@@ -19,7 +19,7 @@ QTFY is a VALORANT scouting app that tests its own advice. One person directed t
 4. Claude Code reviewed the diff, ran it on the real data, and checked it in a browser.
 5. The outcome went in the log: accepted, fixed, or no change, and why.
 
-Junie never saw the match data. `AGENTS.md` tells it which paths are off limits, and it tested everything on made-up data. That kept the data licence safe and led to better tests.
+Junie never saw the match data. `AGENTS.md` tells it which paths are off limits, and it tested everything on made-up data. That kept the data license safe and led to better tests.
 
 ## Three moments that mattered
 
@@ -41,6 +41,6 @@ Junie never saw the match data. `AGENTS.md` tells it which paths are off limits,
 - **Log everything, failures included.** It is how we can write this page without guessing.
 
 ## The numbers
-17 Junie runs, $15.77 in total: 16 useful, one accidental. The cheapest useful run cost $0.12 and the most expensive, the scout board, cost $2.17.
+18 Junie runs, $16.46 in total: 17 useful, one accidental. The cheapest useful run cost $0.12 and the most expensive, the scout board, cost $2.17.
 
 Every task and outcome: [AI_WORKFLOW_LOG.md](AI_WORKFLOW_LOG.md). Full transcripts: [junie-runs](junie-runs). Tool details: [JETBRAINS_TOOLING.md](JETBRAINS_TOOLING.md).

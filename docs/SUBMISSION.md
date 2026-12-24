@@ -7,7 +7,7 @@ Deadline: Jan 12, 2027, 11:00am PT (Jan 13, 3:00am Manila). Requirements read fr
 | Needed | Status |
 |---|---|
 | Category 1 (VAL/GC) selected on the form | Ken |
-| Public GitHub repo, MIT licence showing in the About section | https://github.com/kennethadriann/qtfy (private; Ken makes it public) |
+| Public GitHub repo, MIT license showing in the About section | https://github.com/kennethadriann/qtfy (private; Ken makes it public) |
 | Working demo link, free to use until Feb 3, 2027 | https://qtfy.kennn.cc (locked to Ken's login; Ken unlocks it) |
 | YouTube video, public, under 3 minutes | Film ready (2:01); not uploaded yet |
 | Text description | Below |
@@ -35,7 +35,7 @@ Pick an opponent, a map and a side. QTFY answers what a coach asks before a matc
 - **Who do they play now?** So nobody prepares for an agent they dropped.
 - **What can they read about us?** The same board pointed at Cloud9.
 
-Every claim shows its sample size, how other teams compare, and a plain confidence label: Sure, Fairly sure, or Don't lean on it.
+Every habit shows its sample size, how other teams compare, and a plain confidence label: Sure, Fairly sure, or Don't lean on it.
 
 With the match data on the coach's own machine, QTFY goes deeper:
 
@@ -48,6 +48,7 @@ We tested calls only on games played after the ones they were learned from.
 
 - "Sure" calls beat a generic scouting report 74% of the time and "Fairly sure" calls 59%, across 1,993 past team-games.
 - When QTFY said 64%, it happened 65% of the time.
+- The cut-offs for the labels were chosen on the same history, so expect real results to be slightly lower.
 - Stack signals came true 59% of the time, against the team's usual 40%. They fade by 30 seconds, and the app says so.
 
 ### How we built it
@@ -72,17 +73,17 @@ Junie, Python, DuckDB, SQL, scikit-learn, TypeScript, React, Vite, GRID data
 4. **Say what it is worth.** The change in win chance 10 seconds after a skill, compared with similar moments without it. If the effect is not clear, the app says "no real effect".
 5. **Say what is not known.** Landing spots are not in the data. What followed a skill is not proof the skill caused it.
 
-Data: 856 series, 42,598 rounds, 1.4 million ability uses. Full detail, limits and failed tests: [METHODOLOGY.md](METHODOLOGY.md).
+Data in the app: 40,530 rounds from 817 pro series, 2025 to 2026. Full detail, limits and failed tests: [METHODOLOGY.md](METHODOLOGY.md).
 
 ## JetBrains tooling (short)
-**Junie CLI** was the build partner: 17 logged runs, $15.77 in total. It wrote the win-probability training module, the export layer with its data-licence guard, the scout board, the sealed brief, the match-plan, rounds, combos, stacks and scans tiles, and most of the tests. As an independent reviewer it found real bugs in Claude Code's backtests and four more in the finished branch. Every run has its task, cost and outcome in [AI_WORKFLOW_LOG.md](AI_WORKFLOW_LOG.md).
+**Junie CLI** was the build partner: 18 logged runs, $16.46 in total. It wrote the win-probability training module, the export layer with its data-license guard, the scout board, the sealed brief, the match-plan, rounds, combos, stacks and scans tiles, and most of the tests. As an independent reviewer it found real bugs in Claude Code's backtests and four more in the finished branch. Every run has its task, cost and outcome in [AI_WORKFLOW_LOG.md](AI_WORKFLOW_LOG.md).
 
 _Ken: add PyCharm or DataGrip here only if you used them._
 
 ## Testing instructions for judges
-Open the demo link. It starts on a real opponent. Change team, map and side at the top; click any marker for the detail. "Us" shows Cloud9 the way an opponent would see it.
+Open the demo link. It starts on a real opponent. Change team, map and side at the top; click any icon on the map for the detail. "Self-scout" shows Cloud9 the way an opponent would see it.
 
-The video also shows round lists, combos, rounds to watch and the sealed brief on real matches. Match-level data cannot be published under the data licence, so in the hosted demo those views run on made-up matches, marked "Example". Everything else in the demo is real. To see them with real matches, follow "Rebuild from the source data" in the README with the public GRID starter data.
+The video also shows round lists, combos, rounds to watch and the sealed brief on real matches. Match-level data cannot be published under the data license, so in the hosted demo those views run on made-up matches, marked "Example". Everything else in the demo is real. To see them with real matches, follow "Rebuild from the source data" in the README with the public GRID starter data.
 
 ## Video
 File: `qtfy-launch.mp4`, 2:01, 1080p, with voice and sound. Upload `qtfy-launch.srt` next to it for captions. All app footage is the real app.

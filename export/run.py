@@ -11,6 +11,7 @@ import argparse
 import datetime as dt
 import decimal
 import json
+import re
 import math
 import pathlib
 import shutil
@@ -149,6 +150,24 @@ def scans(con, plan: dict) -> None:
                          "toward": aimed_at([c for c in callouts[r["map"]] if c[0] != r["zone"]], r["x"], r["y"], r["mean_aim"])})
 
 
+def _has(con, table: str) -> bool:
+    return bool(con.execute("SELECT count(*) FROM information_schema.tables WHERE table_name = ?", [table]).fetchone()[0])
+
+
+def display_names(teams: list[dict]) -> dict:
+    """team_id -> name to show. The feed numbers teams that share a name ('MIBR (1)'): drop the number, and when two
+    teams would then read the same, add the circuit, or the last season when the circuit is the same too."""
+    out = {t["team_id"]: re.sub(r" \(\d+\)$", "", t["team_name"]) for t in teams}
+    def clash(tid):
+        return sum(n == out[tid] for n in out.values()) > 1
+    gc = [t["team_id"] for t in teams if t["circuit"] != "VCT" and clash(t["team_id"])
+          and any(o["circuit"] == "VCT" and out[o["team_id"]] == out[t["team_id"]] for o in teams)]
+    out.update({tid: f"{out[tid]} (Game Changers)" for tid in gc})
+    same = [t for t in teams if clash(t["team_id"])]
+    out.update({t["team_id"]: f"{out[t['team_id']]} ({t['last_season']})" for t in same if t.get("last_season")})
+    return out
+
+
 def is_full(p: dict, side: str) -> bool:
     """The match plan has a line-up, traps and scans, and on defense at least one skill that gives a stack away."""
     return bool(p.get("form") and p.get("traps") and p.get("scans", {}).get(side)
@@ -215,6 +234,10 @@ def export(con, out: pathlib.Path, min_team_rounds: int = 100,
         LEFT JOIN dim_team_context c USING (team_id)
         GROUP BY tr.team_id HAVING count(*) >= ?
         ORDER BY rounds DESC, tr.team_id""", [min_team_rounds])
+    seasons = dict(con.execute("""SELECT gt.team_id, max(year(g.started_at)) FROM dim_game_teams gt
+        JOIN dim_games g USING (game_id) GROUP BY 1""").fetchall()) if _has(con, "dim_game_teams") and _has(con, "dim_games") else {}
+    names = display_names([{**t, "last_season": seasons.get(t["team_id"])} for t in teams])
+    teams = [{**t, "team_name": names[t["team_id"]]} for t in teams]
     team_ids = [t["team_id"] for t in teams]
 
     team_maps: dict = {tid: [] for tid in team_ids}

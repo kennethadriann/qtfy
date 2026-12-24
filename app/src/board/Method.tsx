@@ -19,7 +19,7 @@ const LESSONS: { found: string; did: string }[] = [
   },
   {
     found: "One team's utility rarely wins more rounds than the same utility from another team. The difference is mostly noise.",
-    did: "We say what a cast is worth league-wide, never that “their” version is special.",
+    did: "We say what a cast is worth across all teams, never that “their” version is special.",
   },
 ];
 

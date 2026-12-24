@@ -27,7 +27,8 @@ Junie CLI (26.10, now 26.11) runs headlessly from Claude Code through `scripts/j
 | `20261225-042259` | Every round behind a habit | $1.00 | Accepted with small changes |
 | `20261225-053355` | Combos and site-stack tiles | $1.03 | Accepted; layout and wording changed after a browser check |
 | `20261225-060828` | Usual scans tile | $1.05 | Accepted with small changes |
-| | **Total (17 runs)** | **$15.77** | |
+| `20261225-070724` | Wording and spelling cleanup before submission | $0.69 | Accepted |
+| | **Total (18 runs)** | **$16.46** | |
 
 **What Junie added beyond the spec:** a forbidden-key license guard on every export write, stale-file cleanup, an extra `--sample` test, and an adaptation to the DuckDB 2.0 API change (`to_arrow_table`).
 

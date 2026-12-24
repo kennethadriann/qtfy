@@ -14,7 +14,7 @@ export function scanArrow(s: Pick<Scan, "zone" | "deg">, meta: Pick<MapMeta, "xM
   const m = Math.hypot(u, v);
   return m ? { x1: p[0], y1: p[1], x2: p[0] + (u / m) * len, y2: p[1] + (v / m) * len } : null;
 }
-export const scanTitle = (s: Scan) => `${label(s.agent)} ${label(s.ability)} from ${s.zone}${s.toward ? `, aiming towards ${s.toward}` : ""}`;
+export const scanTitle = (s: Scan) => `${label(s.agent)} ${label(s.ability)} from ${s.zone}${s.toward ? `, aiming toward ${s.toward}` : ""}`;
 export const scanCount = (s: Scan) => `${s.rounds_with_cast} of ${s.rounds_played} rounds with ${label(s.agent)}.`;
 export const scanAim = (s: Scan) => `Same direction in ${s.k} of ${s.n} (${pct(s.k / s.n)}). Other teams: ${pct(s.others)}.`;
 export const scanWhen = (s: Scan) => whenText(s);

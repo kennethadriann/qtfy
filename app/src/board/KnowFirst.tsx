@@ -35,7 +35,7 @@ export function KnowFirst({ items, sel, who, book, onSelect }: Props) {
           </button>
         );
       })}
-      <ul className="qb-key" aria-label="Colour key">
+      <ul className="qb-key" aria-label="Color key">
         <li><i className="qb-sw-them" />Helps {who === "them" ? "them" : "opponents"} win</li>
         <li><i className="qb-sw-you" />Helps you win</li>
         <li><i className="qb-sw-none" />No clear effect</li>

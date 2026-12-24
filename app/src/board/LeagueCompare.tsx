@@ -13,7 +13,7 @@ export function LeagueCompare({ items, sel, who, book, onSelect }: Props) {
   return (
     <section className="qb-t qb-cmp" aria-labelledby="qb-cmp-h">
       <h2 id="qb-cmp-h">How often, against other teams</h2>
-      <p>Share of rounds with that agent. The black line is the league.</p>
+      <p>Share of rounds with that agent. The black line is other teams.</p>
       {by.length ? (
         <div className="qb-cols">
           {by.map(({ it, i }) => {
@@ -21,7 +21,7 @@ export function LeagueCompare({ items, sel, who, book, onSelect }: Props) {
             return (
               <button key={it.key} type="button" className={`qb-col${i === sel ? " on" : ""}`} aria-pressed={i === sel}
                       data-tone={toneOf(it.w, who)} title={`${label(c.ability)}, ${c.zone}`}
-                      aria-label={`${label(c.agent)} ${label(c.ability)}, ${c.zone}: ${pct(c.usage_rate)}, league ${pct(c.league_usage_rate)}`}
+                      aria-label={`${label(c.agent)} ${label(c.ability)}, ${c.zone}: ${pct(c.usage_rate)}, other teams ${pct(c.league_usage_rate)}`}
                       onClick={() => onSelect(i)}>
                 <b>{pct(c.usage_rate)}</b>
                 <span className="qb-tr">

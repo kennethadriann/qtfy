@@ -163,7 +163,7 @@ def _action(cell: dict, w: dict, who: str) -> str:
         if w["effect"] == "helps":
             return f"It works, but it is readable: vary when or where you use {ability} so opponents can't key on it."
         if w["effect"] == "hurts":
-            return f"Predictable and it costs rounds league-wide: rethink {ability} from {zone}."
+            return f"Predictable and it costs rounds across all teams: rethink {ability} from {zone}."
         if w["effect"] == "setup":
             return (f"Opponents can plan around this: move {ability} away from {zone} in some rounds." if rate >= 0.35
                     else f"Opponents may notice this one. Mix in a second spot for {ability}.")
@@ -171,9 +171,14 @@ def _action(cell: dict, w: dict, who: str) -> str:
     if w["effect"] == "hurts":
         return "No need to play around it; this tends to cost them."
     if w["effect"] == "setup":
+        # a set-up is placed, not a way to move, so it is always "from" the spot (Gatecrash, Rendezvous)
+        placed = f"{ability} from {zone}"
+        if cell["side"] == "attacker":  # they attack, so the reader is defending
+            return (f"Expect {placed} to be in place when the round starts. Plan your defense around it." if rate >= EXPECT_AT
+                    else f"Look for {placed} early. It hints at where they start.")
         if rate >= EXPECT_AT:
-            return f"Expect {thing} to be in place when the round starts. Plan your attack around it."
-        return f"Look for {thing} before you commit."
+            return f"Expect {placed} to be in place when the round starts. Plan your attack around it."
+        return f"Look for {placed} before you commit."
     if w["effect"] in ("none", "unknown"):
         return f"It doesn't swing rounds by itself. Use it to read where {agent} is."
     if rate >= EXPECT_AT:

@@ -9,7 +9,7 @@ import json
 import duckdb
 import pytest
 
-from export import run
+from export import insights, run
 from export.insights import frequency_word, label, pct, pp, score, top_insights, usage_insight, when, worth
 
 FORBIDDEN = {"event_id", "game_id", "round_num", "series_id", "player_id", "occurred_at"}
@@ -462,3 +462,20 @@ def test_aimed_at_picks_the_callout_on_the_line_and_never_one_behind():
     assert aimed_at(spots, 0, 0, 0) == "A Site"
     assert aimed_at(spots, 0, 0, 180) == "B Site"
     assert aimed_at(spots, 0, 0, 90) is None
+
+
+def test_setup_advice_fits_the_side_they_play():
+    base = {"ability": "trapwire", "agent": "cypher", "zone": "A Main", "usage_rate": 0.7, "forecast": 0.7}
+    w = {"effect": "setup"}
+    text = lambda **k: insights._action({**base, **k}, w, "them")
+    assert text(side="defender").endswith("Plan your attack around it.")
+    assert text(side="attacker").endswith("Plan your defense around it.")
+    assert "commit" not in text(side="attacker", forecast=0.3)
+    assert text(side="defender", ability="gatecrash", forecast=0.3) == "Look for Gatecrash from A Main before you commit."
+
+
+def test_display_names_drop_feed_numbers_and_stay_unique():
+    t = lambda i, n, c, s=2026: {"team_id": i, "team_name": n, "circuit": c, "last_season": s}
+    names = run.display_names([t("1", "MIBR (1)", "VCT"), t("2", "Echo", "VCT"), t("3", "Echo (2)", "Game Changers"),
+                               t("4", "Gold", "Game Changers", 2025), t("5", "Gold", "Game Changers", 2026)])
+    assert names == {"1": "MIBR", "2": "Echo", "3": "Echo (Game Changers)", "4": "Gold (2025)", "5": "Gold (2026)"}

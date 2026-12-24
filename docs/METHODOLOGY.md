@@ -8,7 +8,8 @@ GRID VALORANT event feeds from the Cloud9 starter repo (loaded locally, never re
 ### Load & sanity checks (full corpus, 2026-11-29)
 | | |
 |---|---|
-| Series / games / rounds | 856 / 2,081 (1,983 valid) / 42,598 |
+| Series / games / rounds loaded | 856 / 2,081 (1,983 valid) / 42,598 |
+| Used in the app (valid games on maps with enough data) | 817 / 1,980 / 40,530 |
 | Ability casts | 1,404,590 (99.6% joined to the 3D/aim supplement) |
 | Team-games where parsed round wins ≠ final score | 1 game (series 2938651, GRID `valid: false`, map restarted mid-game) |
 | Rounds with no winner | 44 (0.1%; remade/abandoned rounds) |
@@ -30,7 +31,7 @@ GRID VALORANT event feeds from the Cloud9 starter repo (loaded locally, never re
 | Baseline (alive + plant) | 0.532 | 0.182 | 0.788 | 0.018 |
 | **Main model** | **0.492** | **0.166** | **0.832** | **0.015** |
 
-Calibration: predicted vs observed win rate agrees within ~2 pts in every decile (`app/data/winprob_metrics.json`). Spot checks: 5v4 pre-plant 75.6% predicted / 74.5% observed; post-plant 1v1 67.3% / 66.0%.
+Calibration: predicted vs observed win rate agrees within 2.5 points in every tenth of the range (`app/data/winprob_metrics.json`). Spot checks: 5v4 pre-plant 75.6% predicted / 74.5% observed; post-plant 1v1 67.3% / 66.0%.
 
 **Downstream use:** `fct_winprob` holds a 5-fold *out-of-fold* prediction for every state (grouped by series), so utility-impact deltas are never computed from in-sample predictions. Per the data license, the model is used only inside this project during the hackathon.
 
@@ -95,7 +96,7 @@ Calls are capped at five per side, one per ability, across 1,993 past team-games
 **Impact confidence** is separate: league impact is Sure with ≥ 200 cast-rounds and a 95% interval that excludes 0, Fairly sure with ≥ 50.
 
 ## Match plan (`models/80_match_plan.sql`)
-- **Traps per site:** share of defence rounds, last 5 games, with at least one sentinel trap, camera or turret placed from that site area before barriers drop or in the first 20 s.
+- **Traps per site:** share of defense rounds, last 5 games, with at least one sentinel trap, camera or turret placed from that site area before barriers drop or in the first 20 s.
 - **The open site is mostly the map, not the team.** The least-trapped site stayed least trapped in the next game 79% of the time (942 games, chance about 40%). But simply naming the site *every* team leaves lighter scores 81%. So the app shows the league line and says when a gap is normal for the map.
 - **Going away from the traps** (rounds with a plant, ≥ 60% of pre-round set-up utility on one site): attackers won 72.6% planting elsewhere against 69.8% planting into it (18,327 rounds). Better on 10 of 12 maps, level on Split, worse on Breeze. A lean, not proof: teams choose where to go.
 - **Line-up:** agents over the last 3 games on a map, with how many of those games each played. Maps with fewer than 2 games are left out, so no published line-up or trap rate rests on one game. Only the season is published, not a date. Agents not fielded in the last 3 games on a map are listed as dropped, and habits that depend on them are never called.
@@ -158,7 +159,7 @@ Every "N of M rounds" opens to the exact list: opponent, date, round, score befo
 - **Same rows as the number.** The list and the percentage both read `fct_round_ability`. Checked over all 27,704 habits the app can show: the list length equals the count every time.
 - **Time on the round timer.** 100 seconds minus the seconds since barriers dropped. The feed's own clock agrees to within a second on 90% of live casts. The timer is hidden after a plant, so those say "After plant". Set-up utility placed in the buy phase says "Setup".
 - **Time into the map** counts from the start of the first round, so it is approximate: broadcasts add breaks and replays.
-- **Local only.** Round rows are finer than the data licence lets us publish. They stay in `build/local/`, and only the dev server can read them. The public app shows the typical time from the aggregates.
+- **Local only.** Round rows are finer than the data license lets us publish. They stay in `build/local/`, and only the dev server can read them. The public app shows the typical time from the aggregates.
 
 ### What happened next (`models/85_what_next.sql`)
 For every round behind a habit: the next enemy kill after the first cast, who got it, whether it was first blood, whether the spike went down after it, and who won.
@@ -178,7 +179,7 @@ Shown only when a team did it in at least 6 rounds and in half or more of the ga
 | 20+ points | 112 | 29% | 31% | 6% | 71% |
 | 10 to 20 points | 1,522 | 18% | 17% | 5% | 58% |
 
-Smaller gaps lost to the generic number, so they are not shown. Combos link several skills, which is finer than the level the data licence lets us publish, so they stay in `build/local/` like the round lists.
+Smaller gaps lost to the generic number, so they are not shown. Combos link several skills, which is finer than the level the data license lets us publish, so they stay in `build/local/` like the round lists.
 
 ## Stacks (`models/88_stacks.sql`, `analysis/stack_backtest.py`)
 A stack is 3 or more of the 5 defenders around one site 10 seconds after barriers drop. Positions come from the last snapshot at most 5 seconds before that, with all five alive (28,903 of 42,598 rounds).
@@ -193,7 +194,7 @@ A stack is 3 or more of the 5 defenders around one site 10 seconds after barrier
 
 The gap over the usual rate is 19 points (95% interval 14 to 24, resampling whole games). It also holds when the skill was used in a different area from the stack, so it is not only the caster standing there. Our own number runs a little high: we said 65%.
 
-**It fades fast.** At 30 seconds the same signals give 36% with the skill and 31% without. That agrees with the earlier spike above, where defence tells at 30 seconds did not hold up. The app therefore calls this an early read that only helps a fast hit. The 20 point bar was chosen after seeing that 10 to 20 point gaps faded, so treat the exact 59% as slightly flattering.
+**It fades fast.** At 30 seconds the same signals give 36% with the skill and 31% without. That agrees with the earlier spike above, where defense tells at 30 seconds did not hold up. The app therefore calls this an early read that only helps a fast hit. The 20 point bar was chosen after seeing that 10 to 20 point gaps faded, so treat the exact 59% as slightly flattering.
 
 ## Usual scans (`models/86_scan_aim.sql`, `analysis/scan_backtest.py`)
 For Sova's Recon Bolt and Fade's Haunt: where they stand and the way they usually aim. One main direction per existing habit (team × map × side × ability × zone), so it stays an aggregate and can be published.

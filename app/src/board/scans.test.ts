@@ -16,7 +16,7 @@ describe("scans", () => {
     expect(scanArrow({ ...s, zone: "Nowhere" }, meta, pos)).toBeNull();
   });
   it("words the habit with its sample and other teams", () => {
-    expect(scanTitle(s)).toBe("Sova Recon Bolt from A Main, aiming towards A Site");
+    expect(scanTitle(s)).toBe("Sova Recon Bolt from A Main, aiming toward A Site");
     expect(scanTitle({ ...s, toward: null })).toBe("Sova Recon Bolt from A Main");
     expect(scanCount(s)).toBe("20 of 50 rounds with Sova.");
     expect(scanAim(s)).toBe("Same direction in 18 of 20 (90%). Other teams: 60%.");

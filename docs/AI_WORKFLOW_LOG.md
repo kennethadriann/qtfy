@@ -290,3 +290,15 @@ Acceptance: from app/: npx vitest run, npx tsc -b --noEmit, npm run lint (no new
 **Outcome:** Accepted with small changes. The tile matches the spec and reuses `scans.ts`. After checking in a browser, Claude Code added the site letters to the small map, put the list in two columns on wide screens, and left out directions a team takes in under 60% of its scans.
 **Session:** `session-261225-060829-f8wv` · **Models:** claude-haiku-4-5-20251001, claude-haiku-5-5, claude-opus-5-5, gpt-6-luna · **Cost:** $1.05
 **Files changed by Junie:** app/src/board/ScanTile.tsx, app/src/board/plan.ts, app/src/board/Board.tsx, app/src/board/board.css, app/src/board/plan.test.ts, app/src/board/tiles.test.tsx
+
+## Junie run 20261225-070724
+**Mode:** task
+**Task:** Wording cleanup of user-visible text in app/src only (plus the tests that assert that text). No logic, layout, class name, prop, variable or data changes.
+1) American spelling in text a user can read: "licence" becomes "license", "Colour" becomes "Color", "aiming towards" becomes "aiming toward", "defence" becomes "defense". Look for any other British spelling in visible text, aria-labels and titles, and fix it the same way. Leave code comments, file names and identifiers alone.
+2) Same term everywhere for the comparison group: visible text that says "the league" or "League-wide" when it means other teams should say "other teams" or "Across all teams", whichever reads correctly. Example: in LeagueCompare "The black line is the league." becomes "The black line is other teams.", as the trap tile already says. Keep the meaning of every sentence exactly the same.
+3) Do not touch the strings in worth()/worthShort() logic in app/src/data.ts beyond rule 2, and do not touch export/, models/, docs/ or public/.
+Acceptance: cd app && npx vitest run, npx tsc -b --noEmit and npm run lint pass. In the final answer list every string changed as old -> new.
+**Log:** `docs/junie-runs/20261225-070724.log`
+**Outcome:** Accepted as is. Only visible text changed, and the list of old and new strings matched the diff.
+**Session:** `session-261225-070726-te6c` · **Models:** claude-haiku-4-5-20251001, claude-haiku-5-5, claude-opus-5-5, gpt-6-luna · **Cost:** $0.69
+**Files changed by Junie:** data.ts, board/Method.tsx, board/LeagueCompare.tsx, board/KnowFirst.tsx, board/scans.ts, board/scans.test.ts, example/example.ts

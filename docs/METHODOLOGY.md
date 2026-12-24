@@ -150,3 +150,12 @@ Learn on each team's older 70% of games, test on its newer 30%. Gap = team minus
 | maybe | random 30% | 1,701 | 31% (17%) | 23% (16%) | 48% | 69% |
 
 Habits are real on average but overstated. About half the gap disappears even with no time difference, so most of the loss is an overconfident label: it treats rounds within a match as independent and keeps only the cells that stand out. Teams changing over time costs a further ~15 points. This is why the labels were rebuilt around strict forecasts (see above).
+
+## The rounds behind a habit
+
+Every "N of M rounds" opens to the exact list: opponent, date, round, score before it, whether it was won, and the time of the first cast.
+
+- **Same rows as the number.** The list and the percentage both read `fct_round_ability`. Checked over all 27,704 habits the app can show: the list length equals the count every time.
+- **Time on the round timer.** 100 seconds minus the seconds since barriers dropped. The feed's own clock agrees to within a second on 90% of live casts. The timer is hidden after a plant, so those say "After plant". Set-up utility placed in the buy phase says "Setup".
+- **Time into the map** counts from the start of the first round, so it is approximate: broadcasts add breaks and replays.
+- **Local only.** Round rows are finer than the data licence lets us publish. They stay in `build/local/`, and only the dev server can read them. The public app shows the typical time from the aggregates.

@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react";
-import type { Cell, Insight, LeagueCell, MapMeta, PlantArea, Side, TeamMap, Watch, Who } from "../data";
+import { type Cell, type HabitRounds, type Insight, type LeagueCell, type MapMeta, type PlantArea, type Side, type TeamMap, type Watch, type Who, label } from "../data";
 import type { AgentBook } from "./agents";
 import { HabitDetail } from "./HabitDetail";
 import { KnowFirst } from "./KnowFirst";
@@ -8,6 +8,8 @@ import { Lineup } from "./Lineup";
 import { MapTile } from "./MapTile";
 import { buildItems, zonePositions } from "./model";
 import { type Tile, boardLayout, watchFor } from "./plan";
+import { drill } from "./rounds";
+import { RoundsTile } from "./RoundsTile";
 import { TrapMap } from "./TrapMap";
 import { WatchThese } from "./WatchThese";
 
@@ -27,10 +29,20 @@ interface Props {
   tm: TeamMap;
   ourPlants: PlantArea[] | null;
   watch: Watch | null | undefined;
+  /** Local rounds behind each habit, only for this team. */
+  rounds?: HabitRounds | null;
+}
+
+function showRounds() {
+  const el = document.getElementById("qb-rounds");
+  if (!el) return;
+  const still = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+  el.scrollIntoView({ behavior: still ? "auto" : "smooth", block: "start" });
+  el.focus({ preventScroll: true });
 }
 
 /** The tile board. One selected habit drives every tile. */
-export function Board({ meta, cells, insights, league, who, agent, ability, book, team, side, tm, ourPlants, watch }: Props) {
+export function Board({ meta, cells, insights, league, who, agent, ability, book, team, side, tm, ourPlants, watch, rounds }: Props) {
   const pos = useMemo(() => zonePositions(meta), [meta]);
   const items = useMemo(() => buildItems(cells, insights, league, pos, { agent, ability }), [cells, insights, league, pos, agent, ability]);
   const [selKey, setSelKey] = useState<string | null>(null);
@@ -39,14 +51,20 @@ export function Board({ meta, cells, insights, league, who, agent, ability, book
   const select = (i: number) => setSelKey(items[i]?.key ?? null);
   const item = items[sel] ?? null;
   const plan = useMemo(() => watchFor(watch, team.id, meta.slug, side), [watch, team.id, meta.slug, side]);
+  const d = useMemo(() => (item ? drill(rounds, meta.slug, side, item.cell) : null), [rounds, meta.slug, side, item]);
   const traps = tm.traps?.length ? tm.traps : null;
   const form = tm.form?.lineup.length ? tm.form : null;
-  const layout = boardLayout({ trap: !!traps, lineup: !!form, compare: !!item, watch: !!plan });
+  const layout = boardLayout({ trap: !!traps, lineup: !!form, compare: !!item, rounds: !!d, watch: !!plan });
   const span = (t: Tile) => (layout.side === t ? "qb-s4" : `qb-s${layout.rows.find((r) => r.tile === t)?.span ?? 12}`);
   const tile = (t: Tile) => {
     if (t === "trap" && traps) return <TrapMap key={t} traps={traps} plants={who === "them" ? ourPlants : null} team={team.name} who={who} className={span(t)} />;
     if (t === "lineup" && form) return <Lineup key={t} form={form} who={who} book={book} className={span(t)} />;
     if (t === "compare" && item) return <LeagueCompare key={t} items={items} sel={sel} who={who} book={book} onSelect={select} />;
+    if (t === "rounds" && d && item) {
+      const c = item.cell;
+      return <RoundsTile key={`${t}|${item.key}`} d={d} title={`${label(c.agent)} ${label(c.ability)} from ${c.zone}`}
+                         who={who} className={span(t)} />;
+    }
     if (t === "watch" && plan) return <WatchThese key={t} plan={plan} className={span(t)} />;
     return null;
   };
@@ -57,7 +75,7 @@ export function Board({ meta, cells, insights, league, who, agent, ability, book
         <MapTile map={meta.slug} pos={pos} items={items} sel={sel} who={who} book={book} onSelect={select} />
         <KnowFirst items={items} sel={sel} who={who} book={book} onSelect={select} />
       </section>
-      <HabitDetail item={item} who={who} />
+      <HabitDetail item={item} who={who} onRounds={d ? showRounds : undefined} />
       {layout.side && tile(layout.side)}
       {layout.rows.map((r) => tile(r.tile))}
     </div>

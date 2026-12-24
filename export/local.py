@@ -15,6 +15,7 @@ import duckdb
 
 from analysis.key_moments import mmss, moments
 from export.insights import label
+from export.local_rounds import plain_name, write as write_rounds
 from export.run import ROOT, _rows, clean
 
 OUT = ROOT / "build" / "local"
@@ -76,7 +77,7 @@ def watch(con) -> dict:
         picked = [r for won in (True, False) for r in [x for x in rows if x["won"] is won][:PER_OUTCOME]]
         out.setdefault(t["team_id"], {}).setdefault(t["map"], {})[t["side"]] = {
             "habit": f"{label(t['agent'])} {label(t['ability'])} from {t['zone']}",
-            "rounds": [{"opponent": r["opp"], "played": str(r["played"]), "round": r["round_num"],
+            "rounds": [{"opponent": plain_name(r["opp"]), "played": str(r["played"]), "round": r["round_num"],
                         "score": [r["us"], r["them"]], "clock": mmss(r["round_time_s"]), "into_map": mmss(r["into_map"]),
                         "before": r["before"], "after": r["after"], "alive": [r["us0"], r["th0"], r["us1"], r["th1"]],
                         "swing": r["importance"], "won": r["won"]} for r in picked]}
@@ -91,7 +92,8 @@ def main() -> None:
     w = watch(con)
     for name, doc in (("briefs", b), ("watch", w)):
         (OUT / f"{name}.json").write_text(json.dumps(clean(doc), separators=(",", ":"), ensure_ascii=False))
-    print(f"local only: {len(b)} sealed briefs, watch lists for {len(w)} teams -> {OUT}")
+    n = write_rounds(con, OUT)
+    print(f"local only: {len(b)} sealed briefs, round lists for {n} teams, watch lists for {len(w)} teams -> {OUT}")
 
 
 if __name__ == "__main__":

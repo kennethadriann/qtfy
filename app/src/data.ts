@@ -134,12 +134,26 @@ export interface WatchRound {
 }
 export type Watch = Record<string, Record<string, Partial<Record<Side, { habit: string; rounds: WatchRound[] }>>>>;
 
+/** The rounds behind each habit, per map (written by export/local_rounds.py, which documents the shape). */
+export interface HabitRoundsSide {
+  agents: Record<string, Record<number, number[]>>;
+  /** "ability|zone" -> [game index, round, first cast in seconds after barriers drop, after plant] */
+  habits: Record<string, [number, number, number, boolean][]>;
+}
+export type HabitRounds = Record<string, Record<Side, HabitRoundsSide> & {
+  games: { opponent: string; played: string; score: [number, number] }[];
+  /** game index -> [round, score for, score against, won, seconds from map start to barriers down] */
+  rounds: Record<number, [number, number | null, number | null, boolean, number][]>;
+}>;
+
 /** Per-match files exist only on the machine that holds the data (dev server). Elsewhere: null. */
 async function getLocal<T>(name: string): Promise<T | null> {
   if (!import.meta.env.DEV) return null;
   return get<T>(`local/${name}.json`).catch(() => null);
 }
 export const loadBriefs = () => getLocal<Brief[]>("briefs");
+/** The rounds behind one team's habits. Local only, like the other per-match files. */
+export const loadRounds = (teamId: string) => getLocal<HabitRounds>(`rounds/${teamId}`);
 export const loadWatch = () => getLocal<Watch>("watch");
 export const loadScorecard = () => get<Scorecard>("scorecard.json");
 export const loadIndex = () => get<Index>("index.json");

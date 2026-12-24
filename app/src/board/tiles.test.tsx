@@ -2,6 +2,8 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import type { Form, WatchRound } from "../data";
 import { Lineup } from "./Lineup";
+import { BANDS, type Drill, type GameRounds, type UsedRound } from "./rounds";
+import { RoundsTile } from "./RoundsTile";
 import { TrapMap } from "./TrapMap";
 import { WatchThese } from "./WatchThese";
 
@@ -10,6 +12,63 @@ const traps = [
   { area: "A", games: 5, rounds: 54, rounds_with_trap: 42, rate: 42 / 54, league_rate: 0.6 },
   { area: "B", games: 5, rounds: 54, rounds_with_trap: 12, rate: 12 / 54, league_rate: 0.3 },
 ];
+
+const used = (round: number, band: UsedRound["band"], clock: string, won: boolean): UsedRound =>
+  ({ round, band, clock, won, score: [1, 2], detail: `Round ${round} detail.` });
+const game = (i: number, score: [number, number], u: UsedRound[], fielded = 12): GameRounds =>
+  ({ key: `g${i}`, opponent: `Team ${i}`, played: `2025-08-0${i}`, score, fielded, used: u });
+function drillOf(games: GameRounds[]): Drill {
+  const all = games.flatMap((g) => g.used);
+  return {
+    used: all.length, fielded: games.reduce((n, g) => n + g.fielded, 0), won: all.filter((r) => r.won).length,
+    bands: BANDS.map((b) => ({ ...b, n: all.filter((r) => r.band === b.id).length })), games,
+  };
+}
+
+describe("RoundsTile (synthetic data)", () => {
+  const d = drillOf([
+    game(3, [13, 5], [used(4, "b1", "1:12", true), used(7, "setup", "Setup", false), used(15, "plant", "After plant", true)]),
+    game(2, [9, 13], [], 8),
+    game(1, [12, 12], [used(2, "b1", "1:05", false)], 10),
+  ]);
+  const html = renderToStaticMarkup(<RoundsTile d={d} title="Vyse Razorvine from C Bend" who="them" className="qb-s12" />);
+  const t = text(html);
+  it("shows the title and the counts", () => {
+    expect(html).toContain('id="qb-rounds"');
+    expect(html).toContain('tabindex="-1"');
+    expect(t).toContain("Every round they did it");
+    expect(t).toContain("Vyse Razorvine from C Bend");
+    expect(t).toContain("4 of 30 rounds. Won 2 of those 4.");
+  });
+  it("shows only bands that were used, with counts", () => {
+    expect((html.match(/aria-pressed="false"/g) ?? []).length).toBe(3);
+    expect(t).toContain("Before barriers 1");
+    expect(t).toContain("1:20 to 1:00 2");
+    expect(t).toContain("After the plant 1");
+    expect(t).not.toContain("1:40 to 1:20");
+  });
+  it("lists games with result, count and one chip per round, and words games with no use", () => {
+    expect(t).toContain("vs Team 3, 3 Aug 2025, won 13-5");
+    expect(t).toContain("vs Team 2, 2 Aug 2025, lost 9-13");
+    expect(t).toContain("vs Team 1, 1 Aug 2025, drew 12-12");
+    expect(t).toContain("3 of 12 rounds");
+    expect(t).toContain("0 of 8 rounds Not used");
+    expect((html.match(/class="qb-chip"/g) ?? []).length).toBe(4);
+    expect(t).toContain("Round 4 1:12 Won");
+    expect(t).toContain("Round 7 Setup Lost");
+    expect(t).toContain("Round 15 After plant Won");
+    expect(t).not.toContain("detail.");
+    expect(t.indexOf("Team 3")).toBeLessThan(t.indexOf("Team 1"));
+  });
+  it("says you for self-scout and offers show all past 3 games", () => {
+    const many = drillOf([1, 2, 3, 4, 5].map((i) => game(i, [13, 3], [used(i, "b0", "1:30", true)])));
+    const s = text(renderToStaticMarkup(<RoundsTile d={many} title="x" who="self" className="qb-s12" />));
+    expect(s).toContain("Every round you did it");
+    expect(s).toContain("Show all 5 games");
+    expect(s).not.toContain("Team 5");
+    expect(t).not.toContain("Show all");
+  });
+});
 
 describe("match-plan tiles (synthetic data)", () => {
   it("TrapMap shows counts, the lightest site, our plants and the footnote", () => {

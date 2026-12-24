@@ -30,7 +30,7 @@ To rebuild from the source data:
 ```bash
 make data             # GRID starter data, cloned next to this repo (override with STL_DATA_DIR)
 make all              # feeds -> DuckDB -> win probability -> marts -> aggregate JSON
-make local            # per-match views for the local demo only (build/local, never committed)
+make local            # per-match and per-round views for the local demo only (build/local, never committed)
 make test
 ```
 

@@ -18,23 +18,30 @@ function wr(p: Partial<WatchRound>): WatchRound {
 describe("boardLayout", () => {
   const sum = (rows: { span: number }[]) => rows.reduce((s, r) => s + r.span, 0);
   it("puts traps beside the map and pairs the league chart with the line-up", () => {
-    const l = boardLayout({ trap: true, lineup: true, compare: true, watch: true });
+    const l = boardLayout({ trap: true, lineup: true, compare: true, rounds: false, watch: true });
     expect(l.side).toBe("trap");
     expect(l.rows).toEqual([{ tile: "compare", span: 8 }, { tile: "lineup", span: 4 }, { tile: "watch", span: 12 }]);
   });
+  it("puts the rounds after the compare and line-up row, before rounds to watch", () => {
+    expect(boardLayout({ trap: true, lineup: true, compare: true, rounds: true, watch: true }).rows).toEqual([
+      { tile: "compare", span: 8 }, { tile: "lineup", span: 4 }, { tile: "rounds", span: 12 }, { tile: "watch", span: 12 }]);
+    expect(boardLayout({ trap: false, lineup: false, compare: false, rounds: true, watch: false }).rows)
+      .toEqual([{ tile: "rounds", span: 12 }]);
+  });
   it("leaves no gaps with any mix of tiles", () => {
-    for (const trap of [true, false]) for (const lineup of [true, false]) for (const compare of [true, false]) for (const watch of [true, false]) {
-      const l = boardLayout({ trap, lineup, compare, watch });
+    const tf = [true, false];
+    for (const trap of tf) for (const lineup of tf) for (const compare of tf) for (const rounds of tf) for (const watch of tf) {
+      const l = boardLayout({ trap, lineup, compare, rounds, watch });
       expect(sum(l.rows) % 12).toBe(0);
       const shown = [l.side, ...l.rows.map((r) => r.tile)].filter(Boolean);
       expect(shown.sort()).toEqual(
-        (["trap", "lineup", "compare", "watch"] as const).filter((t) => ({ trap, lineup, compare, watch })[t]).sort());
+        (["trap", "lineup", "compare", "rounds", "watch"] as const).filter((t) => ({ trap, lineup, compare, rounds, watch })[t]).sort());
     }
   });
   it("moves the line-up beside the map without traps, and leaves it empty with neither", () => {
-    expect(boardLayout({ trap: false, lineup: true, compare: true, watch: false }))
+    expect(boardLayout({ trap: false, lineup: true, compare: true, rounds: false, watch: false }))
       .toEqual({ side: "lineup", rows: [{ tile: "compare", span: 12 }] });
-    expect(boardLayout({ trap: false, lineup: false, compare: true, watch: false }).side).toBeNull();
+    expect(boardLayout({ trap: false, lineup: false, compare: true, rounds: false, watch: false }).side).toBeNull();
   });
 });
 

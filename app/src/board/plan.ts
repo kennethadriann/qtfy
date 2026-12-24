@@ -5,7 +5,7 @@ import { dateLabel } from "../brief/model";
 
 // ---- which tiles, and how they fill the 12-column grid ----
 
-export type Tile = "trap" | "lineup" | "compare" | "watch";
+export type Tile = "trap" | "lineup" | "compare" | "rounds" | "watch";
 export interface Layout {
   /** The tile under the habit detail, next to the map. null: the habit detail takes both rows. */
   side: "trap" | "lineup" | null;
@@ -19,6 +19,7 @@ export function boardLayout(has: Record<Tile, boolean>): Layout {
   if (has.compare && lineup) rows.push({ tile: "compare", span: 8 }, { tile: "lineup", span: 4 });
   else if (has.compare) rows.push({ tile: "compare", span: 12 });
   else if (lineup) rows.push({ tile: "lineup", span: 12 });
+  if (has.rounds) rows.push({ tile: "rounds", span: 12 });
   if (has.watch) rows.push({ tile: "watch", span: 12 });
   return { side, rows };
 }

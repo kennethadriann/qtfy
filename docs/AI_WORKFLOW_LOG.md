@@ -242,3 +242,22 @@ Acceptance: .venv/bin/python -m pytest -q passes.
 **Outcome:** Accepted; Claude Code fixed all four findings. (1) The public line-up came from one game with its month: now the last 3 games, season only, 2-game minimum. (2) Calibration bins included habits a team had not shown yet: now only habits seen in earlier games. (3) Possible `KeyError` when a map had plants but no line-up: skipped, with a test. (4) The brief's "earlier games" count was per agent: now per map.
 **Session:** `session-261225-021653-onhy` · **Models:** claude-haiku-4-5-20251001, claude-haiku-5-5, claude-opus-5-5, gpt-6-luna · **Cost:** $1.17
 **Files changed by Junie:** none
+
+## Junie run 20261225-042259
+**Mode:** task
+**Task:** Build one UI tile in app/: the rounds behind the selected habit. Logic is DONE in app/src/board/rounds.ts (drill, whenText, BANDS) and app/src/data.ts (loadRounds, HabitRounds): read them, do not change them, do not duplicate any logic or number formatting. Never read build/ or app/public/data; test with synthetic fixtures only.
+Files you may touch: NEW app/src/board/RoundsTile.tsx, app/src/board/HabitDetail.tsx, app/src/board/Board.tsx, app/src/board/plan.ts (boardLayout only), app/src/board/plan.test.ts, app/src/board/tiles.test.tsx, app/src/App.tsx, app/src/board/board.css.
+1) RoundsTile({ d: Drill, title: string, className }): section.qb-t.qb-rounds id="qb-rounds" tabIndex -1, h2 "Every round they did it" (who self: "Every round you did it", so also take who), under it p.qb-habit with title (e.g. "Vyse Razorvine from C Bend") and a line "53 of 137 rounds. Won 30 of those 53."
+2) A row of band buttons (only bands with n > 0), each showing band text and count and a small proportional bar; click toggles a filter to that band, aria-pressed; click again clears.
+3) A list of games, newest first: heading "vs OPPONENT, 3 Aug 2025, won 13-5" (use dateLabel from ../brief/model; won/lost/drew from score), the count "10 of 12 rounds", then one button chip per used round: "Round 4" strong, the clock under it ("1:12", "Setup", "After plant") and a drawn win/loss mark with the word Won or Lost for screen readers (never colour alone, no emoji). A game with no use shows "Not used" text instead of chips. With a band filter on, show only matching chips and hide games with none.
+4) Clicking a chip shows its r.detail sentence right under that game chips (aria-live polite); one open at a time; click again closes. State resets when the habit changes (use a key in Board).
+5) Show 4 games at first, then a button "Show all N games" / "Show fewer". 
+6) HabitDetail: add whenText(c) as a line after the rounds sentence, and, when a new optional prop onRounds is given, a button "See the rounds" that calls it. Board passes onRounds only when drill() is not null; it scrolls #qb-rounds into view (respect prefers-reduced-motion) and focuses it.
+7) App loads loadRounds(teamId) with useAsync like team data, and passes it only when it belongs to the current team (avoid showing the previous team data while loading: carry the team id with the result as the league loader does). Board computes drill with useMemo.
+8) boardLayout: new tile "rounds", span 12, directly after the compare/lineup row and before watch. Update plan tests.
+9) CSS: reuse existing qb- tokens and look (soft tiles, Sofia Sans, rounded chips), chips wrap, 44px min touch height, works at 375px wide with no sideways scroll, hidden in print. Plain sentence-case words, no middle dots, no em dashes, no all caps.
+Acceptance: from app/: npx vitest run, npx tsc -b --noEmit, npm run lint (no new errors), npm run build all pass, with new tests in tiles.test.tsx for the tile (counts, chips, not-used game) using synthetic data.
+**Log:** `docs/junie-runs/20261225-042259.log`
+**Outcome:** Accepted with small changes. The tile matches the spec and reuses the logic Claude Code wrote in `rounds.ts`. Claude Code changed the first view to 3 games (4 left a hole in the three-column layout), added a line explaining the times, and checked it in a browser at desktop and phone width.
+**Session:** `session-261225-042300-1t9n` · **Models:** claude-haiku-4-5-20251001, claude-haiku-5-5, claude-opus-5-5, gpt-6-luna · **Cost:** $1.00
+**Files changed by Junie:** board/RoundsTile.tsx, board/plan.ts, board/HabitDetail.tsx, App.tsx, board/Board.tsx, board/board.css, board/plan.test.ts, board/tiles.test.tsx

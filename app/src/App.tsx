@@ -1,7 +1,7 @@
 import { type ReactNode, useEffect, useMemo, useState } from "react";
 import {
   type Cell, type Circuit, type IndexTeam, type LeagueCell, type MapMeta, type Side, type Team, type Who,
-  label, loadIndex, loadLeague, loadMaps, loadMetrics, loadTeam, loadWatch,
+  type HabitRounds, label, loadIndex, loadLeague, loadMaps, loadMetrics, loadRounds, loadTeam, loadWatch,
 } from "./data";
 import { useAgents } from "./board/agents";
 import { Board } from "./board/Board";
@@ -131,6 +131,8 @@ export default function App() {
     ? idx?.teams.find((t) => t.team_name === ownTeamName(teamEntry.circuit))?.team_id ?? null : null;
   const own = useAsync<Team | undefined>(() => (ownId ? loadTeam(ownId) : Promise.resolve(undefined)), [ownId]);
   const watch = useAsync(loadWatch, []);
+  const rounds = useAsync<{ teamId: string; data: HabitRounds | null } | undefined>(
+    () => (teamId ? loadRounds(teamId).then((data) => ({ teamId, data })) : Promise.resolve(undefined)), [teamId]);
   const league = useAsync<{ map: string; cells: Record<Side, LeagueCell[]> } | undefined>(
     () => (map ? loadLeague(map).then((cells) => ({ map, cells })) : Promise.resolve(undefined)), [map]);
 
@@ -185,6 +187,7 @@ export default function App() {
   const others = pool.filter((t) => !OWN_TEAMS.includes(t.team_name)).sort((a, b) => a.team_name.localeCompare(b.team_name));
   const teams = who === "them" ? others : pool;
   const leagueReady = league.data?.map === map;
+  const teamRounds = rounds.data?.teamId === teamId ? rounds.data.data : null;
   const loadError = team.error ?? league.error;
 
   return (
@@ -237,7 +240,7 @@ export default function App() {
                  insights={tm.insights?.[side]?.[who] ?? []} league={league.data!.cells[side] ?? []}
                  who={who} agent={agentOn} ability={abilityOn} book={book}
                  team={{ id: teamEntry.team_id, name: teamEntry.team_name }} side={side} tm={tm}
-                 ourPlants={ourPlants} watch={watch.data} />
+                 ourPlants={ourPlants} watch={watch.data} rounds={teamRounds} />
         )}
 
       <footer className="qb-foot">

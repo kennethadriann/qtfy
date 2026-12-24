@@ -6,6 +6,8 @@ export type Conf = "solid" | "maybe" | "too_few";
 
 export interface IndexTeamMap {
   map: string; rounds: number; attack_rounds: number; defense_rounds: number; win_rate: number;
+  /** Headline habits per side. 0 means the view opens without any. */
+  headlines: Record<Side, number>;
 }
 export type Circuit = "VCT" | "Game Changers";
 export interface IndexTeam {

@@ -1,6 +1,6 @@
 // Wording and selection for the match-plan tiles: where their traps go, who they play now, rounds to watch.
 // Every number comes from data.ts loaders; this module only picks, orders and words them.
-import { type Circuit, type Form, type PlantArea, type Side, type TrapArea, type Watch, type WatchRound, type Who, label } from "../data";
+import { type Circuit, type Form, type IndexTeamMap, type PlantArea, type Side, type TrapArea, type Watch, type WatchRound, type Who, label } from "../data";
 import { dateLabel } from "../brief/model";
 
 // ---- which tiles, and how they fill the 12-column grid ----
@@ -25,6 +25,21 @@ export function boardLayout(has: Record<Tile, boolean>): Layout {
   if (has.rounds) rows.push({ tile: "rounds", span: 12 });
   if (has.watch) rows.push({ tile: "watch", span: 12 });
   return { side, rows };
+}
+
+// ---- which map and side to open ----
+
+/** The view closest to the one asked for that has headline habits: same map and side, then the same map's other
+ *  side, then the team's most played map (`stay` keeps the map). With none anywhere, the asked-for view if it exists. */
+export function openOn(maps: IndexTeamMap[], map: string | null, side: Side, stay = false): { map: string | null; side: Side } {
+  const sides: Side[] = side === "attacker" ? ["attacker", "defender"] : ["defender", "attacker"];
+  const same = maps.find((m) => m.map === map);
+  const rest = stay ? [] : maps.filter((m) => m !== same).sort((a, b) => b.rounds - a.rounds);
+  for (const m of same ? [same, ...rest] : rest) {
+    const s = sides.find((x) => m.headlines[x] > 0);
+    if (s) return { map: m.map, side: s };
+  }
+  return { map: same?.map ?? rest[0]?.map ?? null, side };
 }
 
 // ---- where their traps go ----

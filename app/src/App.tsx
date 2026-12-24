@@ -6,7 +6,7 @@ import {
 import { useAgents } from "./board/agents";
 import { Board } from "./board/Board";
 import { Method } from "./board/Method";
-import { ownTeamName } from "./board/plan";
+import { openOn, ownTeamName } from "./board/plan";
 import "./board/board.css";
 import { Brief } from "./brief/Brief";
 import { ExampleTiles } from "./example/ExampleTiles";
@@ -109,9 +109,11 @@ export default function App() {
     const byRounds = [...pool].sort((a, b) => b.rounds - a.rounds);
     const t = pool.find((x) => x.team_id === teamId) ?? byRounds.find((x) => x.circuit === "VCT") ?? byRounds[0];
     if (!t) return;
-    if (t.team_id !== teamId) setTeamId(t.team_id);
-    if (!map || !t.maps.some((m) => m.map === map)) setMap(t.maps[0]?.map ?? null);
-  }, [idx, who, pool, regions, region, teamId, map]);
+    if (t.team_id !== teamId || !t.maps.some((m) => m.map === map)) {
+      const to = openOn(t.maps, map, side);
+      setTeamId(t.team_id); setMap(to.map); setSide(to.side);
+    }
+  }, [idx, who, pool, regions, region, teamId, map, side]);
 
   useEffect(() => {
     if (view === "method") { history.replaceState(null, "", "#view=method"); return; }
@@ -150,6 +152,11 @@ export default function App() {
     [sideCells, agentOn]);
   const abilityOn = abilities.includes(ability) ? ability : "";
 
+  // Choosing a team or map opens on a side (and, for a team, a map) with habits to show. The side buttons always do as told.
+  const open = (id: string, m: string | null, stay: boolean) => {
+    const to = openOn(idx?.teams.find((t) => t.team_id === id)?.maps ?? [], m, side, stay);
+    setTeamId(id); setMap(to.map); setSide(to.side); setAgent(""); setAbility("");
+  };
   const changeView = (v: View) => {
     if (v === view) return;
     if (v !== "method" && v !== "brief" && (v === "self") !== (who === "self")) setTeamId(null);
@@ -195,10 +202,10 @@ export default function App() {
     <Shell view={view} onView={changeView} evidence={evidence}>
       <div className="qb-top">
         <h1>{teamEntry.team_name} on {label(meta.slug)}</h1>
-        <select aria-label={who === "them" ? `Opponent (${teams.length})` : "Team"} value={teamId ?? ""} onChange={(e) => { setTeamId(e.target.value); setAgent(""); setAbility(""); }}>
+        <select aria-label={who === "them" ? `Opponent (${teams.length})` : "Team"} value={teamId ?? ""} onChange={(e) => open(e.target.value, map, false)}>
           {teams.map((t) => <option key={t.team_id} value={t.team_id}>{t.team_name}</option>)}
         </select>
-        <select aria-label="Map" value={map ?? ""} onChange={(e) => { setMap(e.target.value); setAgent(""); setAbility(""); }}>
+        <select aria-label="Map" value={map ?? ""} onChange={(e) => open(teamEntry.team_id, e.target.value, true)}>
           {teamEntry.maps.map((mm) => <option key={mm.map} value={mm.map}>{label(mm.map)} ({mm.rounds})</option>)}
         </select>
         <div className="qb-seg" role="radiogroup" aria-label="Side">

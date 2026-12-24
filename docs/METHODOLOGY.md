@@ -114,7 +114,7 @@ Every card answers three questions: **the habit**, **does it matter**, and **wha
 
 **Why most cards say "no real effect".** About 1 in 10 well-sampled habit cells shows a league-wide effect of ≥ 1 pp that is clearly non-zero. Lengthening the window does not change that: significant cells were 429 / 420 / 432 at 10 / 20 / 30 s, while the median standard error grew 1.8 → 2.5 → 3.0 pp. The 10-second window stays. Those cards now say what they are still good for: reading where a player is.
 
-**Landing view.** The export picks a main-VCT opponent, map and side whose top card has a real effect (`index.json → featured`).
+**Landing view.** The export picks a main-VCT opponent, map and side whose top card has a real effect or is a set-up, on a view where the line-up, traps, scans and stack signals all have data (`index.json → featured`). Choosing a team or map keeps the current map and side when they have headline habits, and otherwise opens the nearest view that does.
 
 
 ## Tells spike (review #2, step 1, `analysis/tells_spike.py`)

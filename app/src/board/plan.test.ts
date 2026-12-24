@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { TrapArea, Watch, WatchRound } from "../data";
-import {
+import { openOn,
   PER_GROUP, STALE_NOTE, TRAP_FOOTNOTE, aliveText, boardLayout, droppedText, agentShare, lightestNote, lineupText, seasonText,
   ownTeamName, plantText, roundClock, roundTitle, trapCount, trapRows, watchFor,
 } from "./plan";
@@ -139,5 +139,20 @@ describe("rounds to watch", () => {
     expect(roundClock(r)).toBe("0:30 into the round, about 20:15 into the map");
     expect(aliveText(wr({ alive: [0, 2, 0, 2] }))).toBe("Players alive: 0v2");
     expect(aliveText(r)).toBe("Players alive went from 1v1 to 1v0");
+  });
+});
+
+describe("openOn", () => {
+  const m = (map: string, rounds: number, attacker: number, defender: number) =>
+    ({ map, rounds, attack_rounds: 0, defense_rounds: 0, win_rate: 0.5, headlines: { attacker, defender } });
+  const maps = [m("lotus", 100, 2, 0), m("haven", 200, 0, 3), m("split", 300, 0, 0)];
+  it("keeps the view when it has habits", () => expect(openOn(maps, "haven", "defender")).toEqual({ map: "haven", side: "defender" }));
+  it("tries the other side of the same map first", () => expect(openOn(maps, "lotus", "defender")).toEqual({ map: "lotus", side: "attacker" }));
+  it("then the most played map with habits", () => expect(openOn(maps, "split", "attacker")).toEqual({ map: "haven", side: "defender" }));
+  it("handles a map this team has not played", () => expect(openOn(maps, "bind", "attacker")).toEqual({ map: "haven", side: "defender" }));
+  it("stays on a chosen map even with nothing there", () => expect(openOn(maps, "split", "attacker", true)).toEqual({ map: "split", side: "attacker" }));
+  it("falls back when no view has habits", () => {
+    expect(openOn([m("split", 9, 0, 0)], "bind", "attacker")).toEqual({ map: "split", side: "attacker" });
+    expect(openOn([], "bind", "attacker")).toEqual({ map: null, side: "attacker" });
   });
 });

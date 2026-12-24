@@ -149,6 +149,12 @@ def scans(con, plan: dict) -> None:
                          "toward": aimed_at([c for c in callouts[r["map"]] if c[0] != r["zone"]], r["x"], r["y"], r["mean_aim"])})
 
 
+def is_full(p: dict, side: str) -> bool:
+    """The match plan has a line-up, traps and scans, and on defense at least one skill that gives a stack away."""
+    return bool(p.get("form") and p.get("traps") and p.get("scans", {}).get(side)
+                and (side == "attacker" or p.get("stacks", {}).get("tells")))
+
+
 def stacks(con, plan: dict) -> None:
     """Adds "stacks": how often each site holds 3+ defenders, and the skills that give a stack away."""
     league = {(r["map"], r["area"]): r["rate"] for r in _rows(
@@ -258,12 +264,15 @@ def export(con, out: pathlib.Path, min_team_rounds: int = 100,
                      for s in SIDES}
             insights = {s: {who: top_insights(mcells, name, mp, s, who=who) for who in ("them", "self")}
                         for s in SIDES}
-            # featured landing view: main-VCT opponent with three cards, led by a set-up or a real league-wide effect
+            # how many headline cards each side has, so the app can open on a view that has some
+            tm["headlines"] = {s: len(insights[s]["them"]) for s in SIDES}
+            # featured landing view: main-VCT opponent with three cards, led by a set-up or a real league-wide effect,
+            # on a view where every section of the board has something to show
             if name not in OWN and t.get("circuit") == "VCT":
                 for sd in SIDES:
                     cards = insights[sd]["them"]
                     if cards and cards[0]["worth"]["effect"] in ("helps", "hurts", "setup") and len(cards) == 3 \
-                            and tm["rounds"] >= FEATURED_MIN_ROUNDS:
+                            and tm["rounds"] >= FEATURED_MIN_ROUNDS and is_full(plan.get((tid, mp), {}), sd):
                         sc = score({**next(c for c in mcells if c["side"] == sd and c["ability"] == cards[0]["ability"]
                                            and c["zone"] == cards[0]["zone"])})
                         if sc > featured_score:

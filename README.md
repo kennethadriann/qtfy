@@ -6,8 +6,10 @@ Built for the Cloud9 x JetBrains "Sky's The Limit" Hackathon 2026, Category 1.
 
 ## What a coach gets
 - **Scout:** a team's strongest habits on a map, traps included, each with a confidence label and the number of rounds behind it.
-- **Sealed brief:** pick a past Cloud9 match and read the brief QTFY would have written from earlier games only. Press Reveal and each call turns right or wrong.
+- **Sealed brief** (needs the source data): pick a past Cloud9 match and read the brief QTFY would have written from earlier games only. Press Reveal and each call turns right or wrong.
 - **Match plan:** where their traps go against where we like to plant, who they play now, and which agents to stop preparing for.
+- **Usual scans:** where Sova and Fade stand and which way they usually aim.
+- **Rounds, combos and stacks:** every round behind a habit and what happened next, skills they use together, and which early skill gives a stack away. These need the source data (see below).
 - **Self-scout:** the same board pointed at Cloud9, so you see what opponents can read.
 
 ## Does it work?
@@ -22,12 +24,15 @@ When QTFY said 64%, it happened 65% of the time. The rules, limits and the thing
 
 ## Run it
 ```bash
-make setup            # Python environment
-cd app && npm install # app packages
-make app              # opens on http://localhost:5173 using the aggregates in this repo
+(cd app && npm install) # app packages, needs Node 20 or newer
+make app                # http://localhost:5173, using the aggregates in this repo
 ```
-To rebuild from the source data:
+That is all you need to try it. Round lists, combos, stacks and the sealed brief stay hidden, because match-level data is not in this repo.
+
+### Rebuild from the source data
+This also turns on the match-level views on your own machine.
 ```bash
+make setup            # Python environment
 make data             # GRID starter data, cloned next to this repo (override with STL_DATA_DIR)
 make all              # feeds -> DuckDB -> win probability -> marts -> aggregate JSON
 make local            # per-match and per-round views for the local demo only (build/local, never committed)
@@ -36,7 +41,7 @@ make test
 
 ## How it is built
 GRID feeds → DuckDB (`models/*.sql`, every metric defined once) → aggregate JSON (`export/`) → React app (`app/`).
-Claude Code and JetBrains Junie worked as a pair; see [docs/JETBRAINS_TOOLING.md](docs/JETBRAINS_TOOLING.md) and [docs/AI_WORKFLOW_LOG.md](docs/AI_WORKFLOW_LOG.md).
+Claude Code and JetBrains Junie worked as a pair; see [how they worked together](docs/AI_SHOWCASE.md), [docs/JETBRAINS_TOOLING.md](docs/JETBRAINS_TOOLING.md) and [docs/AI_WORKFLOW_LOG.md](docs/AI_WORKFLOW_LOG.md).
 
 ## Data licence
 GRID data is not in this repo and must be fetched from the starter repo. Only team-level aggregates are committed. Single-match results and round times are finer than that, so they are written to a git-ignored folder and served only by the local dev server. `make check-license` checks that no data files are tracked.

@@ -5,7 +5,7 @@ Junie CLI (26.10, now 26.11) runs headlessly from Claude Code through `scripts/j
 
 **Division of labour**
 - **Claude Code** owns architecture, the data model (`models/*.sql`), metric definitions, statistical method, UI design, and review of every Junie diff.
-- **Junie** gets one bounded task per run, with file paths, a written spec and acceptance criteria. It has built test harnesses, the win-probability training module, the aggregate export + insight templates, and front-end tests.
+- **Junie** gets one bounded task per run, with file paths, a written spec and acceptance criteria. It has built test harnesses, the win-probability training module, the aggregate export and insight templates, the scout board and its tiles, the sealed brief, and front-end tests. It also reviews Claude Code's work.
 - **License rule given to Junie on every task:** never read the GRID data or the local DuckDB; test on synthetic data only. Claude Code runs the real data.
 
 | Run | Task | Cost | Outcome |
@@ -24,7 +24,10 @@ Junie CLI (26.10, now 26.11) runs headlessly from Claude Code through `scripts/j
 | `20261225-015544` | Sealed Brief view | $1.42 | Accepted; layout redone by Claude Code after a browser check |
 | `20261225-020425` | Trap map, line-up and rounds-to-watch tiles | $1.88 | Accepted with small fixes |
 | `20261225-021648` | Independent review of the whole branch | $1.17 | 4 findings, all fixed |
-| | **Total** | **$12.69** | |
+| `20261225-042259` | Every round behind a habit | $1.00 | Accepted with small changes |
+| `20261225-053355` | Combos and site-stack tiles | $1.03 | Accepted; layout and wording changed after a browser check |
+| `20261225-060828` | Usual scans tile | $1.05 | Accepted with small changes |
+| | **Total (17 runs)** | **$15.77** | |
 
 **What Junie added beyond the spec:** a forbidden-key license guard on every export write, stale-file cleanup, an extra `--sample` test, and an adaptation to the DuckDB 2.0 API change (`to_arrow_table`).
 

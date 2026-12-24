@@ -41,6 +41,7 @@ CELL_FIELDS = [
 TEAM_CELL_FIELDS = [
     "ability", "agent", "zone", "rounds_played", "rounds_with_cast", "casts", "setup_share", "median_cast_s",
     "usage_rate", "forecast", "league_usage_rate", "usage_z", "agent_recent",
+    "opening_rounds", "opening_won",
     "impact", "impact_ci_lo", "impact_ci_hi", "win_rate_with", "win_rate_without",
     "usage_confidence", "usage_edge_confidence", "impact_confidence",
 ]
@@ -109,7 +110,24 @@ def match_plan(con) -> dict:
     for r in _rows(con, "SELECT * FROM mart_plant_areas ORDER BY area"):
         if (r["team_id"], r["map"]) in out:
             out[(r["team_id"], r["map"])]["plants"].append({"area": r["area"], "plants": r["plants"]})
+    stacks(con, out)
     return out
+
+
+def stacks(con, plan: dict) -> None:
+    """Adds "stacks": how often each site holds 3+ defenders, and the skills that give a stack away."""
+    league = {(r["map"], r["area"]): r["rate"] for r in _rows(
+        con, "SELECT map, area, sum(stacked) / sum(rounds) AS rate FROM mart_stacks GROUP BY ALL")}
+    for r in _rows(con, "SELECT * FROM mart_stacks WHERE games >= 2 AND rounds >= 20 ORDER BY area"):
+        key = (r["team_id"], r["map"])
+        if key in plan:
+            s = plan[key].setdefault("stacks", {"rounds": r["rounds"], "games": r["games"], "sites": [], "tells": []})
+            s["sites"].append({"area": r["area"], "stacked": r["stacked"], "rate": r["stacked"] / r["rounds"],
+                               "league_rate": league[(r["map"], r["area"])], "avg": r["avg_defenders"]})
+    for r in _rows(con, "SELECT * FROM mart_stack_tells ORDER BY gap DESC, rounds DESC, ability, zone, area"):
+        s = plan.get((r["team_id"], r["map"]), {}).get("stacks")
+        if s:
+            s["tells"].append({k: r[k] for k in ("agent", "ability", "zone", "area", "stacked", "rounds", "usual")})
 
 
 def scorecard(con) -> dict:
@@ -173,8 +191,11 @@ def export(con, out: pathlib.Path, min_team_rounds: int = 100,
 
     cells_by_team: dict = {tid: [] for tid in team_ids}
     for r in _rows(con, f"""
-        SELECT u.team_id, u.map, u.side, {', '.join('u.' + f for f in CELL_FIELDS)}
+        SELECT u.team_id, u.map, u.side, {', '.join('u.' + f for f in CELL_FIELDS)},
+               n.opening_rounds, n.opening_won
         FROM mart_utility_impact u JOIN ref_maps m ON m.map = u.map AND m.in_scope
+        LEFT JOIN mart_what_next n ON (n.team_id, n.map, n.side, n.ability, n.zone)
+                                    = (u.team_id, u.map, u.side, u.ability, u.zone)
         WHERE u.rounds_played >= ? AND u.rounds_with_cast >= ?
         ORDER BY u.team_id, u.map, u.side, u.ability, u.zone""",
                    [MIN_CELL_ROUNDS_PLAYED, MIN_CELL_ROUNDS_WITH_CAST]):

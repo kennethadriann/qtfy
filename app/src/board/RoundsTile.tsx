@@ -1,7 +1,7 @@
 import { useState } from "react";
-import type { Who } from "../data";
+import { type Who, pct } from "../data";
 import { dateLabel } from "../brief/model";
-import type { Band, Drill, GameRounds } from "./rounds";
+import { type Band, type Drill, type GameRounds, nextText } from "./rounds";
 
 /** Games shown before "Show all". */
 const FIRST_GAMES = 3;
@@ -17,6 +17,15 @@ function Mark({ won }: { won: boolean }) {
       </svg>
       <span className="qb-vh">{won ? "Won" : "Lost"}</span>
     </span>
+  );
+}
+
+function Stat({ name, n, of, note }: { name: string; n: number; of: number; note?: string }) {
+  return (
+    <div>
+      <dt>{name}</dt>
+      <dd><b>{of ? pct(n / of) : "None"}</b> {n} of {of}{note && <small>{note}</small>}</dd>
+    </div>
   );
 }
 
@@ -37,7 +46,14 @@ export function RoundsTile({ d, title, who, className }: Props) {
     <section className={`qb-t qb-rounds ${className}`} id="qb-rounds" tabIndex={-1} aria-labelledby="qb-rounds-h">
       <h2 id="qb-rounds-h">{who === "self" ? "Every round you did it" : "Every round they did it"}</h2>
       <p className="qb-habit">{title}</p>
-      <p>{d.used} of {d.fielded} rounds. Won {d.won} of those {d.used}. Times are the round timer. Pick a round to see where it is in the map.</p>
+      <p>{d.used} of {d.fielded} rounds. Times are the round timer. Pick a round to see where it is in the map.</p>
+      <h3 className="qb-nexth">What happened next</h3>
+      <dl className="qb-next">
+        <Stat name="Got first blood" n={d.opened} of={d.openings} note={`Even is half.${d.openings < d.used ? ` Left out ${d.used - d.openings} where someone had already died, or nobody did.` : ""}`} />
+        <Stat name="Spike planted after it" n={d.plants} of={d.used} />
+        <Stat name="Won the round" n={d.won} of={d.used} />
+      </dl>
+      <p className="qb-sub">What followed, not proof that the skill caused it.</p>
       {bands.length > 0 && (
         <div className="qb-bands" role="group" aria-label="When in the round">
           {bands.map((b) => (
@@ -65,6 +81,7 @@ export function RoundsTile({ d, title, who, className }: Props) {
                               onClick={() => setOpen(open === id ? null : id)}>
                         <strong>Round {r.round}</strong>
                         <span className="qb-chipclock">{r.clock}</span>
+                        <span className="qb-chipnext" data-ours={r.next?.ours}>{nextText(r.next)}</span>
                         <Mark won={r.won} />
                       </button>
                     );

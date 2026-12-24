@@ -159,3 +159,38 @@ Every "N of M rounds" opens to the exact list: opponent, date, round, score befo
 - **Time on the round timer.** 100 seconds minus the seconds since barriers dropped. The feed's own clock agrees to within a second on 90% of live casts. The timer is hidden after a plant, so those say "After plant". Set-up utility placed in the buy phase says "Setup".
 - **Time into the map** counts from the start of the first round, so it is approximate: broadcasts add breaks and replays.
 - **Local only.** Round rows are finer than the data licence lets us publish. They stay in `build/local/`, and only the dev server can read them. The public app shows the typical time from the aggregates.
+
+### What happened next (`models/85_what_next.sql`)
+For every round behind a habit: the next enemy kill after the first cast, who got it, whether it was first blood, whether the spike went down after it, and who won.
+
+- Set-up casts go down before anyone can fight, so "after" starts when barriers drop for those.
+- First blood is counted only in rounds where nobody had died before the skill. Rounds with no kill after it are left out, and the app says how many.
+- Even is 50%: across all teams, first blood splits exactly in half, and the team that gets it wins 71% of rounds.
+- This is what followed, not proof that the skill caused it. The app says so.
+
+## Combos (`models/87_combos.sql`, `analysis/combo_backtest.py`)
+Two or three skills used by different agents of one team within 5 seconds of each other, each with the spot it was used from. Movement skills, spawn spots and buy-phase casts are left out.
+
+Shown only when a team did it in at least 6 rounds and in half or more of the games where it had those agents, and when our forecast is at least 10 points above other teams. The bar comes from judging each combo on earlier games only (the backtest needs 4 earlier rounds):
+
+| Two-skill combos, forecast above other teams by | Tests | We said | Happened | Other teams | Closer than the generic number |
+|---|---|---|---|---|---|
+| 20+ points | 112 | 29% | 31% | 6% | 71% |
+| 10 to 20 points | 1,522 | 18% | 17% | 5% | 58% |
+
+Smaller gaps lost to the generic number, so they are not shown. Combos link several skills, which is finer than the level the data licence lets us publish, so they stay in `build/local/` like the round lists.
+
+## Stacks (`models/88_stacks.sql`, `analysis/stack_backtest.py`)
+A stack is 3 or more of the 5 defenders around one site 10 seconds after barriers drop. Positions come from the last snapshot at most 5 seconds before that, with all five alive (28,903 of 42,598 rounds).
+
+**Skills that give a stack away.** A skill used by the 10 second mark, in 12 or more rounds, whose stack rate on one site is at least 20 points above the team's usual, after pulling it toward the usual by 8 rounds. Judged on later games only:
+
+| | Stacked that site |
+|---|---|
+| Rounds with the skill | 59% (581 rounds, 31 teams) |
+| The team's usual rate, from earlier games | 40% |
+| Same games, rounds without the skill | 26% |
+
+The gap over the usual rate is 19 points (95% interval 14 to 24, resampling whole games). It also holds when the skill was used in a different area from the stack, so it is not only the caster standing there. Our own number runs a little high: we said 65%.
+
+**It fades fast.** At 30 seconds the same signals give 36% with the skill and 31% without. That agrees with the earlier spike above, where defence tells at 30 seconds did not hold up. The app therefore calls this an early read that only helps a fast hit. The 20 point bar was chosen after seeing that 10 to 20 point gaps faded, so treat the exact 59% as slightly flattering.

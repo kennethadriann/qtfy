@@ -223,12 +223,18 @@ def build_synthetic(con) -> None:
     con.execute("CREATE TABLE fct_trap_game AS SELECT 'ascent' AS map, 'A' AS area, 40 AS n, 10 AS k")
     con.execute("CREATE TABLE mart_trap_areas AS SELECT 't1' AS team_id, 'ascent' AS map, 'A' AS area, 20 AS rounds, "
                 "12 AS rounds_with_trap, 0.6 AS trap_rate, 2 AS games")
+    con.execute("CREATE TABLE mart_stacks AS SELECT 't1' AS team_id, 'ascent' AS map, 'A' AS area, 40 AS rounds, 3 AS games, "
+                "10 AS stacked, 2.0 AS avg_defenders UNION ALL SELECT 't2', 'bind', 'B', 40, 1, 10, 2.0")   # one game: left out
+    con.execute("CREATE TABLE mart_stack_tells AS SELECT 't1' AS team_id, 'ascent' AS map, 'raze' AS agent, 'paint-shells' AS ability, "
+                "'A Main' AS zone, 'A' AS area, 9 AS stacked, 12 AS rounds, 0.25 AS usual, 0.3 AS gap")
     con.execute("CREATE TABLE mart_plant_areas AS SELECT 't1' AS team_id, 'ascent' AS map, 'A' AS area, 9 AS plants "
                 "UNION ALL SELECT 't2', 'bind', 'B', 1")   # no line-up row: must be skipped, not crash
     con.execute("CREATE TABLE mart_brief_calls AS SELECT * FROM (VALUES ('t1','g0','solid','right'), "
                 "('t1','g0','maybe','wrong'), ('t1','g1','solid','not_tested')) t(team_id, game_id, confidence, outcome)")
     con.execute("CREATE TABLE fct_habit_forecast AS SELECT 0.42 AS forecast, 0.5 AS actual, 12 AS n, "
                 "3 AS prior_games, 2 AS prior_games_used, 200 AS lg_n")
+    con.execute("CREATE TABLE mart_what_next (team_id VARCHAR, map VARCHAR, side VARCHAR, ability VARCHAR, zone VARCHAR, "
+                "opening_rounds INT, opening_won INT)")
     con.execute("CREATE TABLE mart_utility_impact (" + ", ".join(f"{c} {t}" for c, t in MART_COLS) + ")")
     names = [c for c, _ in MART_COLS]
 

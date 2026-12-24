@@ -1,9 +1,12 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
-import type { Form, WatchRound } from "../data";
+import type { Combo, Form, Stacks, WatchRound } from "../data";
+import { Combos } from "./Combos";
 import { Lineup } from "./Lineup";
+import { COMBO_NOTE, STACK_NOTE, tellRead } from "./plays";
 import { BANDS, type Drill, type GameRounds, type UsedRound } from "./rounds";
 import { RoundsTile } from "./RoundsTile";
+import { StackTile } from "./StackTile";
 import { TrapMap } from "./TrapMap";
 import { WatchThese } from "./WatchThese";
 
@@ -14,13 +17,14 @@ const traps = [
 ];
 
 const used = (round: number, band: UsedRound["band"], clock: string, won: boolean): UsedRound =>
-  ({ round, band, clock, won, score: [1, 2], detail: `Round ${round} detail.` });
+  ({ round, band, clock, won, next: { ours: won, first: true, after: 4 }, planted: won, score: [1, 2], detail: `Round ${round} detail.` });
 const game = (i: number, score: [number, number], u: UsedRound[], fielded = 12): GameRounds =>
   ({ key: `g${i}`, opponent: `Team ${i}`, played: `2025-08-0${i}`, score, fielded, used: u });
 function drillOf(games: GameRounds[]): Drill {
   const all = games.flatMap((g) => g.used);
   return {
     used: all.length, fielded: games.reduce((n, g) => n + g.fielded, 0), won: all.filter((r) => r.won).length,
+    openings: all.length, opened: all.filter((r) => r.next?.ours).length, plants: all.filter((r) => r.planted).length,
     bands: BANDS.map((b) => ({ ...b, n: all.filter((r) => r.band === b.id).length })), games,
   };
 }
@@ -38,7 +42,9 @@ describe("RoundsTile (synthetic data)", () => {
     expect(html).toContain('tabindex="-1"');
     expect(t).toContain("Every round they did it");
     expect(t).toContain("Vyse Razorvine from C Bend");
-    expect(t).toContain("4 of 30 rounds. Won 2 of those 4.");
+    expect(t).toContain("4 of 30 rounds.");
+    expect(t).toContain("Got first blood 50% 2 of 4");
+    expect(t).toContain("not proof that the skill caused it");
   });
   it("shows only bands that were used, with counts", () => {
     expect((html.match(/aria-pressed="false"/g) ?? []).length).toBe(3);
@@ -54,9 +60,9 @@ describe("RoundsTile (synthetic data)", () => {
     expect(t).toContain("3 of 12 rounds");
     expect(t).toContain("0 of 8 rounds Not used");
     expect((html.match(/class="qb-chip"/g) ?? []).length).toBe(4);
-    expect(t).toContain("Round 4 1:12 Won");
-    expect(t).toContain("Round 7 Setup Lost");
-    expect(t).toContain("Round 15 After plant Won");
+    expect(t).toContain("Round 4 1:12 Got first blood Won");
+    expect(t).toContain("Round 7 Setup Lost first blood Lost");
+    expect(t).toContain("Round 15 After plant Got first blood Won");
     expect(t).not.toContain("detail.");
     expect(t.indexOf("Team 3")).toBeLessThan(t.indexOf("Team 1"));
   });
@@ -107,5 +113,63 @@ describe("match-plan tiles (synthetic data)", () => {
     expect(t).toContain("It got beaten");
     expect(t).toContain("vs Example Team, 3 Mar 2025, round 9 at 4-4");
     expect(t).toContain("Players alive went from 1v1 to 1v0");
+  });
+});
+
+describe("team play tiles (synthetic data)", () => {
+  const stacks: Stacks = {
+    rounds: 100, games: 9,
+    sites: [{ area: "C", stacked: 20, rate: 0.2, league_rate: 0.25, avg: 2 }, { area: "A", stacked: 41, rate: 0.41, league_rate: 0.43, avg: 2.31 }],
+    tells: [{ agent: "raze", ability: "paint-shells", zone: "A Main", area: "A", stacked: 16, rounds: 19, usual: 0.38 }],
+  };
+  const combos: Combo[] = [
+    { parts: [["omen", "dark-cover", "A Lobby", 0], ["breach", "flashpoint", "A Main", 2.2]], rounds: 25, of: 76, games: 6, league: 0.1, first: 0.3 },
+    { parts: [["sova", "recon-bolt", "Mid", 0], ["jett", "cloudburst", "Mid", 0.2], ["kayo", "flash-drive", "B Main", 1]], rounds: 9, of: 40, games: 4, league: 0.05, first: 40 },
+  ];
+
+  it("StackTile shows one trap-style row per site, the most stacked site, the tells and the note", () => {
+    const html = renderToStaticMarkup(<StackTile stacks={stacks} who="them" book={new Map()} className="qb-s4" />);
+    const t = text(html);
+    expect(html).toContain('class="qb-t qb-stacks qb-s4"');
+    expect(t).toContain("How they stack sites");
+    expect(t).toContain("Defense rounds with 3 or more defenders on a site. The black line is other teams.");
+    expect((html.match(/class="qb-trapbar"/g) ?? []).length).toBe(2);
+    expect(t.indexOf("41 of 100 rounds. 2.3 defenders on average")).toBeLessThan(t.indexOf("20 of 100 rounds. 2.0 defenders on average"));
+    expect((t.match(/\bMost\b/g) ?? []).length).toBe(1);
+    expect(t).toMatch(/41% Most/);
+    expect(html).toContain("left:43%");
+    expect(t).toContain("Skills that give it away");
+    expect(t).toContain("Raze Paint Shells from A Main");
+    expect(t).toContain("They had 3 or more on A in 16 of 19 rounds (84%). Usually 38%.");
+    expect(t).toContain(tellRead(stacks.tells[0], "them"));
+    expect(t).toContain(STACK_NOTE);
+  });
+  it("StackTile says you for self-scout and words a map with no tells", () => {
+    const t = text(renderToStaticMarkup(<StackTile stacks={{ ...stacks, tells: [] }} who="self" book={new Map()} className="qb-s12" />));
+    expect(t).toContain("How you stack sites");
+    expect(t).toContain("No skill clearly gives your stacks away on this map.");
+    expect(t).not.toContain("Raze");
+  });
+  it("Combos shows one card per combo with timing, parts in order, counts and what to watch for", () => {
+    const html = renderToStaticMarkup(<Combos combos={combos} who="them" book={new Map()} className="qb-s8" />);
+    const t = text(html);
+    expect(html).toContain('class="qb-t qb-combos qb-s8"');
+    expect(t).toContain("Plays they run together");
+    expect((html.match(/<h3>/g) ?? []).length).toBe(2);
+    expect(t).toContain("As barriers drop");
+    expect(t).toContain("Usually around 1:00 on the round timer");
+    expect(t).toContain("Omen Dark Cover A Lobby First");
+    expect(t).toContain("Breach Flashpoint A Main 2 seconds later");
+    expect(t).toContain("Jett Cloudburst Mid Same moment");
+    expect(t).toContain("KAY/O Flash Drive B Main 1 second later");
+    expect(t.indexOf("Sova")).toBeLessThan(t.indexOf("KAY/O"));
+    expect(t).toContain("25 of 76 rounds with these agents (33%). Other teams: 10%.");
+    expect(t).toContain("When you see Omen Dark Cover from A Lobby, watch for Breach Flashpoint.");
+    expect(t).toContain(COMBO_NOTE);
+  });
+  it("Combos says you for self-scout", () => {
+    const t = text(renderToStaticMarkup(<Combos combos={combos.slice(0, 1)} who="self" book={new Map()} className="qb-s12" />));
+    expect(t).toContain("Plays you run together");
+    expect(t).toContain("Change the order or the spot.");
   });
 });

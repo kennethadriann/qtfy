@@ -16,32 +16,54 @@ function wr(p: Partial<WatchRound>): WatchRound {
 }
 
 describe("boardLayout", () => {
-  const sum = (rows: { span: number }[]) => rows.reduce((s, r) => s + r.span, 0);
+  const none = { stacks: false, combos: false };
+  /** True when the spans fill whole rows of 12, with no row running over. */
+  const fullRows = (rows: { span: number }[]) => {
+    let open = 0;
+    for (const r of rows) {
+      open += r.span;
+      if (open > 12) return false;
+      if (open === 12) open = 0;
+    }
+    return open === 0;
+  };
   it("puts traps beside the map and pairs the league chart with the line-up", () => {
-    const l = boardLayout({ trap: true, lineup: true, compare: true, rounds: false, watch: true });
+    const l = boardLayout({ trap: true, lineup: true, compare: true, ...none, rounds: false, watch: true });
     expect(l.side).toBe("trap");
     expect(l.rows).toEqual([{ tile: "compare", span: 8 }, { tile: "lineup", span: 4 }, { tile: "watch", span: 12 }]);
   });
   it("puts the rounds after the compare and line-up row, before rounds to watch", () => {
-    expect(boardLayout({ trap: true, lineup: true, compare: true, rounds: true, watch: true }).rows).toEqual([
+    expect(boardLayout({ trap: true, lineup: true, compare: true, ...none, rounds: true, watch: true }).rows).toEqual([
       { tile: "compare", span: 8 }, { tile: "lineup", span: 4 }, { tile: "rounds", span: 12 }, { tile: "watch", span: 12 }]);
-    expect(boardLayout({ trap: false, lineup: false, compare: false, rounds: true, watch: false }).rows)
+    expect(boardLayout({ trap: false, lineup: false, compare: false, ...none, rounds: true, watch: false }).rows)
       .toEqual([{ tile: "rounds", span: 12 }]);
+  });
+  it("puts stacks and then combos after the compare and line-up row, before rounds", () => {
+    expect(boardLayout({ trap: true, lineup: true, compare: true, stacks: true, combos: true, rounds: true, watch: true }).rows).toEqual([
+      { tile: "compare", span: 8 }, { tile: "lineup", span: 4 }, { tile: "stacks", span: 12 }, { tile: "combos", span: 12 },
+      { tile: "rounds", span: 12 }, { tile: "watch", span: 12 }]);
+  });
+  it("gives stacks or combos the full width when only one is there", () => {
+    expect(boardLayout({ trap: true, lineup: false, compare: true, stacks: true, combos: false, rounds: true, watch: false }).rows)
+      .toEqual([{ tile: "compare", span: 12 }, { tile: "stacks", span: 12 }, { tile: "rounds", span: 12 }]);
+    expect(boardLayout({ trap: false, lineup: false, compare: false, stacks: false, combos: true, rounds: false, watch: true }).rows)
+      .toEqual([{ tile: "combos", span: 12 }, { tile: "watch", span: 12 }]);
   });
   it("leaves no gaps with any mix of tiles", () => {
     const tf = [true, false];
-    for (const trap of tf) for (const lineup of tf) for (const compare of tf) for (const rounds of tf) for (const watch of tf) {
-      const l = boardLayout({ trap, lineup, compare, rounds, watch });
-      expect(sum(l.rows) % 12).toBe(0);
+    const all = ["trap", "lineup", "compare", "stacks", "combos", "rounds", "watch"] as const;
+    for (let mask = 0; mask < 1 << all.length; mask++) {
+      const has = Object.fromEntries(all.map((t, i) => [t, tf[(mask >> i) & 1]])) as Record<(typeof all)[number], boolean>;
+      const l = boardLayout(has);
+      expect(fullRows(l.rows)).toBe(true);
       const shown = [l.side, ...l.rows.map((r) => r.tile)].filter(Boolean);
-      expect(shown.sort()).toEqual(
-        (["trap", "lineup", "compare", "rounds", "watch"] as const).filter((t) => ({ trap, lineup, compare, rounds, watch })[t]).sort());
+      expect(shown.sort()).toEqual(all.filter((t) => has[t]).sort());
     }
   });
   it("moves the line-up beside the map without traps, and leaves it empty with neither", () => {
-    expect(boardLayout({ trap: false, lineup: true, compare: true, rounds: false, watch: false }))
+    expect(boardLayout({ trap: false, lineup: true, compare: true, ...none, rounds: false, watch: false }))
       .toEqual({ side: "lineup", rows: [{ tile: "compare", span: 12 }] });
-    expect(boardLayout({ trap: false, lineup: false, compare: true, rounds: false, watch: false }).side).toBeNull();
+    expect(boardLayout({ trap: false, lineup: false, compare: true, ...none, rounds: false, watch: false }).side).toBeNull();
   });
 });
 

@@ -31,6 +31,8 @@ export interface Cell {
   usage_rate: number; forecast: number; league_usage_rate: number; usage_z: number;
   /** False when the agent was not fielded in the team's last 3 games on this map. */
   agent_recent: boolean;
+  /** Rounds where it came before first blood, and how many of those first bloods the team got. */
+  opening_rounds?: number | null; opening_won?: number | null;
   impact: number | null; impact_ci_lo: number | null; impact_ci_hi: number | null;
   win_rate_with: number | null; win_rate_without: number | null;
   usage_confidence: Conf; usage_edge_confidence: Conf; impact_confidence: Conf;
@@ -71,7 +73,12 @@ export interface Form {
 }
 export interface TrapArea { area: string; games: number; rounds: number; rounds_with_trap: number; rate: number; league_rate: number }
 export interface PlantArea { area: string; plants: number }
+/** How often a site holds 3 or more defenders 10 seconds after barriers drop, and what gives it away. */
+export interface StackSite { area: string; stacked: number; rate: number; league_rate: number; avg: number }
+export interface StackTell { agent: string; ability: string; zone: string; area: string; stacked: number; rounds: number; usual: number }
+export interface Stacks { rounds: number; games: number; sites: StackSite[]; tells: StackTell[] }
 export interface TeamMap {
+  stacks?: Stacks;
   form?: Form; traps?: TrapArea[]; plants?: PlantArea[];
   rounds: number; attack_rounds: number; defense_rounds: number;
   sides: Record<Side, Cell[]>; insights: Record<Side, Record<Who, Insight[]>>;
@@ -134,11 +141,19 @@ export interface WatchRound {
 }
 export type Watch = Record<string, Record<string, Partial<Record<Side, { habit: string; rounds: WatchRound[] }>>>>;
 
+/** Skills that different agents use within 5 seconds of each other. Parts: agent, ability, zone, seconds after the first. */
+export interface Combo {
+  parts: [string, string, string, number][]; rounds: number; of: number; games: number; league: number;
+  /** Usual start, in seconds after barriers drop. */
+  first: number;
+}
 /** The rounds behind each habit, per map (written by export/local_rounds.py, which documents the shape). */
 export interface HabitRoundsSide {
+  combos?: Combo[];
   agents: Record<string, Record<number, number[]>>;
-  /** "ability|zone" -> [game index, round, first cast in seconds after barriers drop, after plant] */
-  habits: Record<string, [number, number, number, boolean][]>;
+  /** "ability|zone" -> [game index, round, first cast in seconds after barriers drop, after plant,
+   *  next kill (1 theirs, -1 the opponent's, 0 none), its time, was it first blood, plant time] */
+  habits: Record<string, [number, number, number, boolean, 1 | -1 | 0, number | null, boolean, number | null][]>;
 }
 export type HabitRounds = Record<string, Record<Side, HabitRoundsSide> & {
   games: { opponent: string; played: string; score: [number, number] }[];

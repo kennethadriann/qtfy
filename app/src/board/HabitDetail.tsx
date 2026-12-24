@@ -2,7 +2,7 @@ import type { CSSProperties } from "react";
 import { CONF_HELP, CONF_TEXT, type Who, label, pct, worthLong, worthShort } from "../data";
 import { ConfMark } from "../ConfMark";
 import { type Item, stripColumns, toneOf } from "./model";
-import { whenText } from "./rounds";
+import { afterText, whenText } from "./rounds";
 
 interface Props { item: Item | null; who: Who; onRounds?: () => void }
 
@@ -17,7 +17,7 @@ export function HabitDetail({ item, who, onRounds }: Props) {
     );
   }
   const c = item.cell;
-  const when = whenText(c);
+  const when = whenText(c), after = afterText(c, who);
   return (
     <section className="qb-t qb-side qb-detail" data-tone={toneOf(item.w, who)} aria-live="polite"
              aria-label="Selected habit">
@@ -32,6 +32,7 @@ export function HabitDetail({ item, who, onRounds }: Props) {
       </div>
       <p>{c.rounds_with_cast} of {c.rounds_played} rounds with {label(c.agent)}. Other teams: {pct(c.league_usage_rate)}.</p>
       {when && <p>{when}</p>}
+      {after && <p>{after}</p>}
       {onRounds && <button type="button" className="qb-seerounds" onClick={onRounds}>See the rounds</button>}
       <p className="qb-conf" title={CONF_HELP}>
         <ConfMark conf={item.conf} /> {CONF_TEXT[item.conf]}, from {c.rounds_played} rounds

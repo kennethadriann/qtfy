@@ -77,7 +77,15 @@ export interface PlantArea { area: string; plants: number }
 export interface StackSite { area: string; stacked: number; rate: number; league_rate: number; avg: number }
 export interface StackTell { agent: string; ability: string; zone: string; area: string; stacked: number; rounds: number; usual: number }
 export interface Stacks { rounds: number; games: number; sites: StackSite[]; tells: StackTell[] }
+/** Where they scan from and the way they usually aim. Where it lands and who it shows are not in the data. */
+export interface Scan {
+  agent: string; ability: string; zone: string; toward: string | null;
+  /** Main direction in game degrees (0 = +x). k of n scans were within 15 degrees of it; others: other teams' share. */
+  deg: number; k: number; n: number; others: number;
+  rounds_with_cast: number; rounds_played: number; median_cast_s: number | null; setup_share: number;
+}
 export interface TeamMap {
+  scans?: Record<Side, Scan[]>;
   stacks?: Stacks;
   form?: Form; traps?: TrapArea[]; plants?: PlantArea[];
   rounds: number; attack_rounds: number; defense_rounds: number;

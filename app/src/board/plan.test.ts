@@ -16,7 +16,7 @@ function wr(p: Partial<WatchRound>): WatchRound {
 }
 
 describe("boardLayout", () => {
-  const none = { stacks: false, combos: false };
+  const none = { scans: false, stacks: false, combos: false };
   /** True when the spans fill whole rows of 12, with no row running over. */
   const fullRows = (rows: { span: number }[]) => {
     let open = 0;
@@ -39,19 +39,28 @@ describe("boardLayout", () => {
       .toEqual([{ tile: "rounds", span: 12 }]);
   });
   it("puts stacks and then combos after the compare and line-up row, before rounds", () => {
-    expect(boardLayout({ trap: true, lineup: true, compare: true, stacks: true, combos: true, rounds: true, watch: true }).rows).toEqual([
+    expect(boardLayout({ trap: true, lineup: true, compare: true, scans: false, stacks: true, combos: true, rounds: true, watch: true }).rows).toEqual([
       { tile: "compare", span: 8 }, { tile: "lineup", span: 4 }, { tile: "stacks", span: 12 }, { tile: "combos", span: 12 },
       { tile: "rounds", span: 12 }, { tile: "watch", span: 12 }]);
   });
+  it("puts scans at full width right after the compare and line-up row, before stacks", () => {
+    expect(boardLayout({ trap: true, lineup: true, compare: true, scans: true, stacks: true, combos: true, rounds: true, watch: true }).rows).toEqual([
+      { tile: "compare", span: 8 }, { tile: "lineup", span: 4 }, { tile: "scans", span: 12 }, { tile: "stacks", span: 12 },
+      { tile: "combos", span: 12 }, { tile: "rounds", span: 12 }, { tile: "watch", span: 12 }]);
+    expect(boardLayout({ trap: false, lineup: true, compare: true, scans: true, stacks: false, combos: false, rounds: false, watch: false }))
+      .toEqual({ side: "lineup", rows: [{ tile: "compare", span: 12 }, { tile: "scans", span: 12 }] });
+    expect(boardLayout({ trap: false, lineup: false, compare: false, scans: true, stacks: false, combos: false, rounds: false, watch: false }).rows)
+      .toEqual([{ tile: "scans", span: 12 }]);
+  });
   it("gives stacks or combos the full width when only one is there", () => {
-    expect(boardLayout({ trap: true, lineup: false, compare: true, stacks: true, combos: false, rounds: true, watch: false }).rows)
+    expect(boardLayout({ trap: true, lineup: false, compare: true, scans: false, stacks: true, combos: false, rounds: true, watch: false }).rows)
       .toEqual([{ tile: "compare", span: 12 }, { tile: "stacks", span: 12 }, { tile: "rounds", span: 12 }]);
-    expect(boardLayout({ trap: false, lineup: false, compare: false, stacks: false, combos: true, rounds: false, watch: true }).rows)
+    expect(boardLayout({ trap: false, lineup: false, compare: false, scans: false, stacks: false, combos: true, rounds: false, watch: true }).rows)
       .toEqual([{ tile: "combos", span: 12 }, { tile: "watch", span: 12 }]);
   });
   it("leaves no gaps with any mix of tiles", () => {
     const tf = [true, false];
-    const all = ["trap", "lineup", "compare", "stacks", "combos", "rounds", "watch"] as const;
+    const all = ["trap", "lineup", "compare", "scans", "stacks", "combos", "rounds", "watch"] as const;
     for (let mask = 0; mask < 1 << all.length; mask++) {
       const has = Object.fromEntries(all.map((t, i) => [t, tf[(mask >> i) & 1]])) as Record<(typeof all)[number], boolean>;
       const l = boardLayout(has);

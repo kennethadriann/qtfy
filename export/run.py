@@ -111,7 +111,42 @@ def match_plan(con) -> dict:
         if (r["team_id"], r["map"]) in out:
             out[(r["team_id"], r["map"])]["plants"].append({"area": r["area"], "plants": r["plants"]})
     stacks(con, out)
+    scans(con, out)
     return out
+
+
+MAX_SCANS = 5
+
+
+def aimed_at(callouts: list[tuple], x: float, y: float, aim: float) -> str | None:
+    """The callout closest to the aim line, 8 to 60 m ahead and at most 12 degrees off it. Direction only."""
+    best = None
+    for zone, cx, cy in callouts:
+        dist = math.hypot(cx - x, cy - y)
+        off = abs((math.degrees(math.atan2(cy - y, cx - x)) - aim + 540) % 360 - 180)
+        if 800 <= dist <= 6000 and off <= 12 and (best is None or off < best[0]):
+            best = (off, zone)
+    return best and best[1]
+
+
+def scans(con, plan: dict) -> None:
+    """Adds "scans" per side: where they scan from and the way they usually aim, whole degrees, no positions."""
+    callouts: dict = {}
+    for r in _rows(con, "SELECT map, zone, x, y FROM dim_callouts"):
+        callouts.setdefault(r["map"], []).append((r["zone"], r["x"], r["y"]))
+    for r in _rows(con, """
+        SELECT s.*, u.agent, u.rounds_with_cast, u.rounds_played, u.median_cast_s, u.setup_share
+        FROM mart_scans s JOIN mart_utility_impact u USING (team_id, map, side, ability, zone)
+        WHERE u.agent_recent IS DISTINCT FROM false ORDER BY u.rounds_with_cast DESC, s.ability, s.zone"""):
+        p = plan.get((r["team_id"], r["map"]))
+        if p is None or is_spawn(r["zone"]):
+            continue
+        side = p.setdefault("scans", {s: [] for s in SIDES})[r["side"]]
+        if len(side) < MAX_SCANS:
+            side.append({**{k: r[k] for k in ("agent", "ability", "zone", "rounds_with_cast", "rounds_played",
+                                              "median_cast_s", "setup_share", "k", "n", "others")},
+                         "deg": round(r["mean_aim"]) % 360,
+                         "toward": aimed_at([c for c in callouts[r["map"]] if c[0] != r["zone"]], r["x"], r["y"], r["mean_aim"])})
 
 
 def stacks(con, plan: dict) -> None:

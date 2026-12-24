@@ -194,3 +194,21 @@ A stack is 3 or more of the 5 defenders around one site 10 seconds after barrier
 The gap over the usual rate is 19 points (95% interval 14 to 24, resampling whole games). It also holds when the skill was used in a different area from the stack, so it is not only the caster standing there. Our own number runs a little high: we said 65%.
 
 **It fades fast.** At 30 seconds the same signals give 36% with the skill and 31% without. That agrees with the earlier spike above, where defence tells at 30 seconds did not hold up. The app therefore calls this an early read that only helps a fast hit. The 20 point bar was chosen after seeing that 10 to 20 point gaps faded, so treat the exact 59% as slightly flattering.
+
+## Usual scans (`models/86_scan_aim.sql`, `analysis/scan_backtest.py`)
+For Sova's Recon Bolt and Fade's Haunt: where they stand and the way they usually aim. One main direction per existing habit (team × map × side × ability × zone), so it stays an aggregate and can be published.
+
+- **Direction only.** The feed has the caster's exact position and aim. It does not record where a scan lands or who it reveals, and both skills fly in an arc, so the app draws an arrow and never a landing spot.
+- **Main direction.** The first scan of each round from that zone; the direction with the most of the team's other scans within 15 degrees. The share is pulled toward other teams' share from the same zone by 8 rounds.
+- **Shown only** from 8 scans in 2 or more games, when both that share and the plain share are 60% or more.
+
+Judged on later games only (main direction from earlier games, then the next game's scans within 15 degrees of it):
+
+| | Scans tested | We said | Happened | Other teams, same zone |
+|---|---|---|---|---|
+| Fade Haunt, called at 60%+ | 3,543 | 82% | 80% | 68% |
+| Sova Recon Bolt, called at 60%+ | 6,176 | 80% | 77% | 66% |
+
+Other teams aim the same way two times in three, so much of this is how the map is played. The app shows their rate next to the team's.
+
+**Smokes, tested but not in the app (`analysis/smoke_spike.py`).** Omen's aim lines cross at the same points in unseen games (58 to 73% of smokes, against 10 to 18% by chance), so landing spots can be estimated. How far he places a smoke is not recorded and the estimate has not been checked against video, so it is not shown. Clove and Astra place smokes on a map screen, so their aim says nothing.

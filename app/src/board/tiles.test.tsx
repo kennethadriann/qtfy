@@ -1,11 +1,13 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
-import type { Combo, Form, Stacks, WatchRound } from "../data";
+import type { Combo, Form, MapMeta, Scan, Stacks, WatchRound } from "../data";
 import { Combos } from "./Combos";
 import { Lineup } from "./Lineup";
 import { COMBO_NOTE, STACK_NOTE, tellRead } from "./plays";
 import { BANDS, type Drill, type GameRounds, type UsedRound } from "./rounds";
 import { RoundsTile } from "./RoundsTile";
+import { SCAN_NOTE, scanAim, scanCount, scanTitle, scanWhen } from "./scans";
+import { ScanTile } from "./ScanTile";
 import { StackTile } from "./StackTile";
 import { TrapMap } from "./TrapMap";
 import { WatchThese } from "./WatchThese";
@@ -113,6 +115,80 @@ describe("match-plan tiles (synthetic data)", () => {
     expect(t).toContain("It got beaten");
     expect(t).toContain("vs Example Team, 3 Mar 2025, round 9 at 4-4");
     expect(t).toContain("Players alive went from 1v1 to 1v0");
+  });
+});
+
+describe("ScanTile (synthetic data)", () => {
+  const meta: MapMeta = { slug: "testmap", name: "Testmap", xMultiplier: 1, yMultiplier: 1, xScalarToAdd: 0, yScalarToAdd: 0, callouts: [] };
+  const pos = new Map<string, [number, number]>([["A Main", [0.3, 0.4]], ["Mid", [0.5, 0.5]]]);
+  const scan = (p: Partial<Scan>): Scan => ({
+    agent: "sova", ability: "recon-bolt", zone: "A Main", toward: "A Site", deg: 0, k: 7, n: 10, others: 0.4,
+    rounds_with_cast: 12, rounds_played: 20, median_cast_s: null, setup_share: 0.6, ...p,
+  });
+  const scans = [
+    scan({}),
+    scan({ agent: "fade", ability: "haunt", deg: 90, toward: null, setup_share: 0, median_cast_s: null }),
+    scan({ agent: "kayo", ability: "zeropoint", zone: "Mid", deg: 180, toward: "B Link", setup_share: 0, median_cast_s: 20 }),
+    scan({ agent: "skye", ability: "seekers", zone: "Nowhere", deg: 45 }),
+  ];
+  const html = renderToStaticMarkup(<ScanTile scans={scans} meta={meta} pos={pos} who="them" book={new Map()} className="qb-s12" />);
+  const t = text(html);
+  const svg = html.slice(html.indexOf("<svg"), html.indexOf("</svg>"));
+
+  it("shows the title, lead, footnote and reuses the map base", () => {
+    expect(html).toContain('class="qb-t qb-scans qb-s12"');
+    expect(t).toContain("Their usual scans");
+    expect(t).toContain("Where they stand and the way they usually aim.");
+    expect(html).toContain('class="qb-map qb-scanmap"');
+    expect(html).toContain('class="qb-metal"');
+    expect(html).toContain("--m:url(");
+    expect(html).not.toContain("qb-grp");
+    expect(html).toContain('<p class="qb-fn">');
+    expect(t).toContain(SCAN_NOTE);
+  });
+  it("draws one arrow with a head per scan on the map, named in the label", () => {
+    expect(svg).toContain('viewBox="0 0 100 100"');
+    expect(svg).toContain('role="img"');
+    expect(svg).toContain('aria-label="3 scans shown on the Testmap minimap"');
+    expect((svg.match(/class="qb-arw"/g) ?? []).length).toBe(3);
+    expect((svg.match(/<polygon/g) ?? []).length).toBe(3);
+    expect((svg.match(/class="qb-arw-out"/g) ?? []).length).toBe(3);
+    expect(svg).toContain('x1="30" y1="40"');
+  });
+  it("numbers the badges like the list and spreads badges that share a zone", () => {
+    const nums = [...svg.matchAll(/<text[^>]*>(\d+)<\/text>/g)].map((m) => m[1]);
+    expect(nums).toEqual(["1", "2", "3"]);
+    const cs = [...svg.matchAll(/<circle cx="([\d.-]+)" cy="([\d.-]+)" r="([\d.]+)"/g)].map((m) => m.slice(1).map(Number));
+    const [a, b] = cs;
+    expect(a[1]).toBe(b[1]);
+    expect(Math.abs(a[0] - b[0])).toBeGreaterThanOrEqual(a[2] * 2);
+    expect(cs[2]).toEqual([50, 50, a[2]]);
+    expect((html.match(/class="qb-scannum"/g) ?? []).length).toBe(4);
+    expect(t).toMatch(/ 1 .*Sova Recon Bolt.* 2 .*Fade Haunt.* 3 .*KAY\/O Zeropoint.* 4 .*Skye Seekers/);
+  });
+  it("lists each scan with face, title, count, aim and timing only when known", () => {
+    expect(html.match(/<ol class="qb-scanlist">/g)).toHaveLength(1);
+    expect((html.match(/class="qb-face"/g) ?? []).length).toBe(4);
+    for (const s of scans) {
+      expect(t).toContain(scanTitle(s));
+      expect(t).toContain(scanCount(s));
+      expect(t).toContain(scanAim(s));
+    }
+    expect(scanWhen(scans[1])).toBeNull();
+    const fade = html.slice(html.indexOf(scanTitle(scans[1])), html.indexOf(scanTitle(scans[2])));
+    expect((fade.match(/<p>/g) ?? []).length).toBe(2);
+    expect(t).toContain(scanWhen(scans[0])!);
+    expect(t).toContain(scanWhen(scans[2])!);
+  });
+  it("says your for self-scout and words a single scan", () => {
+    const s = renderToStaticMarkup(<ScanTile scans={scans.slice(2, 3)} meta={meta} pos={pos} who="self" book={new Map()} className="qb-s12" />);
+    expect(text(s)).toContain("Your usual scans");
+    expect(text(s)).toContain("Where you stand and the way you usually aim.");
+    expect(s).toContain('aria-label="1 scan shown on the Testmap minimap"');
+  });
+  it("keeps the wording plain", () => {
+    expect(t).not.toMatch(/[\u00b7\u2014]/);
+    expect(t).not.toMatch(/\b[A-Z]{4,}\b/);
   });
 });
 

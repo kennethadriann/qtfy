@@ -11,6 +11,7 @@ import { buildItems, zonePositions } from "./model";
 import { type Tile, boardLayout, watchFor } from "./plan";
 import { drill } from "./rounds";
 import { RoundsTile } from "./RoundsTile";
+import { ScanTile } from "./ScanTile";
 import { StackTile } from "./StackTile";
 import { TrapMap } from "./TrapMap";
 import { WatchThese } from "./WatchThese";
@@ -56,17 +57,22 @@ export function Board({ meta, cells, insights, league, who, agent, ability, book
   const d = useMemo(() => (item ? drill(rounds, meta.slug, side, item.cell, who) : null), [rounds, meta.slug, side, item, who]);
   const traps = tm.traps?.length ? tm.traps : null;
   const form = tm.form?.lineup.length ? tm.form : null;
+  const scans = useMemo(() => {
+    const s = (tm.scans?.[side] ?? []).filter((x) => (!agent || x.agent === agent) && (!ability || x.ability === ability));
+    return s.length ? s : null;
+  }, [tm.scans, side, agent, ability]);
   const stacks = side === "defender" && tm.stacks?.sites.length ? tm.stacks : null;
   const combos = rounds?.[meta.slug]?.[side]?.combos;
   const plays = combos?.length ? combos : null;
   const layout = boardLayout({
-    trap: !!traps, lineup: !!form, compare: !!item, stacks: !!stacks, combos: !!plays, rounds: !!d, watch: !!plan,
+    trap: !!traps, lineup: !!form, compare: !!item, scans: !!scans, stacks: !!stacks, combos: !!plays, rounds: !!d, watch: !!plan,
   });
   const span = (t: Tile) => (layout.side === t ? "qb-s4" : `qb-s${layout.rows.find((r) => r.tile === t)?.span ?? 12}`);
   const tile = (t: Tile) => {
     if (t === "trap" && traps) return <TrapMap key={t} traps={traps} plants={who === "them" ? ourPlants : null} team={team.name} who={who} className={span(t)} />;
     if (t === "lineup" && form) return <Lineup key={t} form={form} who={who} book={book} className={span(t)} />;
     if (t === "compare" && item) return <LeagueCompare key={t} items={items} sel={sel} who={who} book={book} onSelect={select} />;
+    if (t === "scans" && scans) return <ScanTile key={t} scans={scans} meta={meta} pos={pos} who={who} book={book} className={span(t)} />;
     if (t === "stacks" && stacks) return <StackTile key={t} stacks={stacks} who={who} book={book} className={span(t)} />;
     if (t === "combos" && plays) return <Combos key={t} combos={plays} who={who} book={book} className={span(t)} />;
     if (t === "rounds" && d && item) {

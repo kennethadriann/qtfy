@@ -227,6 +227,9 @@ def build_synthetic(con) -> None:
                 "10 AS stacked, 2.0 AS avg_defenders UNION ALL SELECT 't2', 'bind', 'B', 40, 1, 10, 2.0")   # one game: left out
     con.execute("CREATE TABLE mart_stack_tells AS SELECT 't1' AS team_id, 'ascent' AS map, 'raze' AS agent, 'paint-shells' AS ability, "
                 "'A Main' AS zone, 'A' AS area, 9 AS stacked, 12 AS rounds, 0.25 AS usual, 0.3 AS gap")
+    con.execute("CREATE TABLE IF NOT EXISTS dim_callouts (map VARCHAR, zone VARCHAR, x DOUBLE, y DOUBLE)")
+    con.execute("CREATE TABLE mart_scans (team_id VARCHAR, map VARCHAR, side VARCHAR, ability VARCHAR, zone VARCHAR, k INT, n INT, "
+                "others DOUBLE, mean_aim DOUBLE, x DOUBLE, y DOUBLE)")
     con.execute("CREATE TABLE mart_plant_areas AS SELECT 't1' AS team_id, 'ascent' AS map, 'A' AS area, 9 AS plants "
                 "UNION ALL SELECT 't2', 'bind', 'B', 1")   # no line-up row: must be skipped, not crash
     con.execute("CREATE TABLE mart_brief_calls AS SELECT * FROM (VALUES ('t1','g0','solid','right'), "
@@ -451,3 +454,11 @@ def test_export_match_plan_and_scorecard(con, tmp_path):
     assert "plants" not in _load(tmp_path / "teams" / "t2.json")["maps"]["bind"]
     sc = _load(tmp_path / "scorecard.json")
     assert sc["briefs"] == 2 and sc["labels"]["solid"] == {"tested": 1, "right": 1, "not_tested": 1}
+
+
+def test_aimed_at_picks_the_callout_on_the_line_and_never_one_behind():
+    from export.run import aimed_at
+    spots = [("A Site", 3000, 100), ("A Main", 2000, 390), ("B Site", -3000, 0), ("Close", 300, 0)]
+    assert aimed_at(spots, 0, 0, 0) == "A Site"
+    assert aimed_at(spots, 0, 0, 180) == "B Site"
+    assert aimed_at(spots, 0, 0, 90) is None

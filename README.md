@@ -45,6 +45,8 @@ GRID feeds → DuckDB (`models/*.sql`, every metric defined once) → aggregate 
 Claude Code and JetBrains Junie worked as a pair; see [how they worked together](docs/AI_SHOWCASE.md), [docs/JETBRAINS_TOOLING.md](docs/JETBRAINS_TOOLING.md) and [docs/AI_WORKFLOW_LOG.md](docs/AI_WORKFLOW_LOG.md).
 
 ## Data licence
+The MIT licence covers the QTFY source code only. It does not cover the GRID esports data, which its owners license separately under the terms in the starter repo.
+
 GRID data is not in this repo and must be fetched from the starter repo. Only team-level aggregates are committed. Single-match results and round times are finer than that, so they are written to a git-ignored folder and served only by the local dev server. `make check-license` checks that no data files are tracked.
 
 VALORANT is a trademark of Riot Games. This project is not endorsed by Riot Games.

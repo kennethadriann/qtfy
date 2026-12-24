@@ -1,0 +1,8 @@
+/* made-up match data for the public demo: a dashed frame keeps it apart from the real numbers above */
+.qbx { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; margin-top: 24px; padding: 10px; border: 2px dashed var(--qb-mid); border-radius: 28px; }
+.qbx-note { display: flex; gap: 16px; align-items: center; }
+.qbx-note p { margin-top: 4px; }
+.qbx-tag { flex: none; padding: 6px 14px; border-radius: 99px; background: var(--qb-hot); color: var(--qb-ink); font-weight: 800; font-size: 15px; }
+.qbr-main > .qbx-note { margin-bottom: 10px; }
+@media (max-width: 640px) { .qbx-note { flex-direction: column; align-items: flex-start; gap: 10px; } }
+@media print { .qbx { display: none !important; } }

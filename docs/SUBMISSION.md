@@ -30,6 +30,7 @@ Pick an opponent, a map and a side. QTFY answers what a coach asks before a matc
 
 - **What do they do more than other teams?** Their strongest utility habits, on the map, from which spot and in how many rounds. Traps set before barriers drop count too.
 - **Where do their traps go, and where do we like to plant?** Side by side, per site.
+- **How do they stack sites?** Which early skill gives away that three or more defenders are on one site.
 - **Which way do their scans go?** Where Sova and Fade stand and the direction they usually aim.
 - **Who do they play now?** So nobody prepares for an agent they dropped.
 - **What can they read about us?** The same board pointed at Cloud9.
@@ -40,7 +41,6 @@ With the match data on the coach's own machine, QTFY goes deeper:
 
 - **Every round behind a habit:** opponent, round, time on the round timer, and what happened next (first blood, plant, round won).
 - **Plays they run together:** skills two or three players use within five seconds of each other.
-- **How they stack sites:** which early skill gives away that three or more defenders are on one site.
 - **The sealed brief:** pick a past Cloud9 match, read the brief QTFY would have written from earlier games only, press Reveal, and watch each call turn right or wrong.
 
 ### Does it work?
@@ -82,7 +82,7 @@ _Ken: add PyCharm or DataGrip here only if you used them._
 ## Testing instructions for judges
 Open the demo link. It starts on a real opponent. Change team, map and side at the top; click any marker for the detail. "Us" shows Cloud9 the way an opponent would see it.
 
-The video also shows round lists, combos, stacks and the sealed brief. Those are built from match-level data, which the data licence does not let us publish, so the hosted demo leaves them out. To see them, follow "Rebuild from the source data" in the README with the public GRID starter data.
+The video also shows round lists, combos, rounds to watch and the sealed brief on real matches. Match-level data cannot be published under the data licence, so in the hosted demo those views run on made-up matches, marked "Example". Everything else in the demo is real. To see them with real matches, follow "Rebuild from the source data" in the README with the public GRID starter data.
 
 ## Video
 File: `qtfy-launch.mp4`, 2:01, 1080p, with voice and sound. Upload `qtfy-launch.srt` next to it for captions. All app footage is the real app.

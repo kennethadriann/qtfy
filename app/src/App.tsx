@@ -9,6 +9,7 @@ import { Method } from "./board/Method";
 import { ownTeamName } from "./board/plan";
 import "./board/board.css";
 import { Brief } from "./brief/Brief";
+import { ExampleTiles } from "./example/ExampleTiles";
 
 const OWN_TEAMS = ["Cloud9", "Cloud9 GC"];
 type View = Who | "method" | "brief";
@@ -242,6 +243,8 @@ export default function App() {
                  team={{ id: teamEntry.team_id, name: teamEntry.team_name }} side={side} tm={tm}
                  ourPlants={ourPlants} watch={watch.data} rounds={teamRounds} />
         )}
+
+      {watch.data === null && teamReady && leagueReady && tm && <ExampleTiles book={book} />}
 
       <footer className="qb-foot">
         <span>{circuitName(teamEntry.circuit)}, {teamEntry.region === "International" ? "international events only" : teamEntry.region}. {teamEntry.rounds.toLocaleString()} rounds for this team.</span>

@@ -1,7 +1,6 @@
 // Pure logic for the Sealed Brief view. No React here, so every rule is unit-tested.
 import { type Brief, type BriefCall, type Conf, type Outcome, type Scorecard, type Side, CONF_TEXT, label } from "../data";
 
-export const LICENCE_LINE = "Single-match results stay on the analyst's machine because of the data licence.";
 export const RULE_LINE = "Right means the match landed closer to our number than to what other teams do.";
 export const FLIP_MS = 120;
 
@@ -23,11 +22,10 @@ export function sealBrief(b: Brief): SealedBrief {
   };
 }
 
-export type BriefsState = "loading" | "local_only" | "empty" | "ready";
-/** undefined: still loading. null: the per-match file is not on this machine. */
-export function briefsState(briefs: Brief[] | null | undefined): BriefsState {
+export type BriefsState = "loading" | "empty" | "ready";
+/** undefined: still loading. */
+export function briefsState(briefs: Brief[] | undefined): BriefsState {
   if (briefs === undefined) return "loading";
-  if (briefs === null) return "local_only";
   return briefs.length === 0 ? "empty" : "ready";
 }
 

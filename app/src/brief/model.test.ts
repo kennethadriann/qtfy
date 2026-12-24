@@ -4,7 +4,7 @@ import { describe, expect, it } from "vitest";
 import type { Brief, BriefCall, Scorecard } from "../data";
 import { BriefBody, ScorecardTile } from "./Brief";
 import {
-  LICENCE_LINE, binPoints, briefsLine, briefsState, dateLabel, expectLine, groupCalls, happenedLine, inTen, labelShares,
+  binPoints, briefsLine, briefsState, dateLabel, expectLine, groupCalls, happenedLine, inTen, labelShares,
   matchLabel, outcomeText, pickBrief, sampleLine, scoreLabel, sealBrief, sortBriefs, tally, tallyLine, trackMarks,
 } from "./model";
 
@@ -71,12 +71,10 @@ describe("sealing", () => {
 });
 
 describe("briefs state", () => {
-  it("null briefs means local-only, not an error", () => {
-    expect(briefsState(null)).toBe("local_only");
+  it("covers loading, empty and ready", () => {
     expect(briefsState(undefined)).toBe("loading");
     expect(briefsState([])).toBe("empty");
     expect(briefsState([brief()])).toBe("ready");
-    expect(LICENCE_LINE).toBe("Single-match results stay on the analyst's machine because of the data licence.");
   });
 });
 

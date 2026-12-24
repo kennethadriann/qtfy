@@ -6,10 +6,12 @@ import { type AgentBook, faceOf } from "../board/agents";
 import { ConfMark } from "../ConfMark";
 import { AgentFace } from "../board/AgentFace";
 import {
-  type SealedBrief, FLIP_MS, LICENCE_LINE, OUTCOME_ICON, RULE_LINE, binPoints, briefsLine, briefsState, expectLine,
+  type SealedBrief, FLIP_MS, OUTCOME_ICON, RULE_LINE, binPoints, briefsLine, briefsState, expectLine,
   groupCalls, happenedLine, labelShares, matchLabel, outcomeText, pickBrief, sampleLine, scoreLabel, sealBrief,
   sortBriefs, tally, tallyLine, trackMarks,
 } from "./model";
+import { EXAMPLE_BRIEFS } from "../example/example";
+import { ExampleNote } from "../example/ExampleTiles";
 import "./brief.css";
 
 interface Props {
@@ -35,8 +37,9 @@ const reducedMotion = () =>
 export function Brief({ match, onMatch, book }: Props) {
   const briefs = useLoad(loadBriefs);
   const score = useLoad(loadScorecard);
-  // A failed load counts as "not on this machine": the licence line, never an error.
-  const list = briefs.done ? (briefs.data ?? null) : undefined;
+  // Match files not on this machine (or a failed load): a made-up brief to try, clearly labelled, never an error.
+  const example = briefs.done && !briefs.data;
+  const list = briefs.done ? (briefs.data ?? EXAMPLE_BRIEFS) : undefined;
   const state = briefsState(list);
   const sorted = list ? sortBriefs(list) : [];
   const brief = list ? pickBrief(list, match) : null;
@@ -58,7 +61,7 @@ export function Brief({ match, onMatch, book }: Props) {
       <div className="qbr-grid">
         <div className="qbr-main">
           {state === "loading" && <p className="qb-msg" role="status">Loading briefs…</p>}
-          {state === "local_only" && <p className="qb-t qbr-note">{LICENCE_LINE}</p>}
+          {example && <ExampleNote title="Try a sealed brief: read the calls, then press Reveal" />}
           {state === "empty" && <p className="qb-t qbr-note">No past briefs yet.</p>}
           {state === "ready" && brief && <SealedMatch key={brief.id} brief={brief} book={book} />}
         </div>

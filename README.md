@@ -6,10 +6,11 @@ Built for the Cloud9 x JetBrains "Sky's The Limit" Hackathon 2026, Category 1.
 
 ## What a coach gets
 - **Scout:** a team's strongest habits on a map, traps included, each with a confidence label and the number of rounds behind it.
-- **Sealed brief** (needs the source data): pick a past Cloud9 match and read the brief QTFY would have written from earlier games only. Press Reveal and each call turns right or wrong.
+- **Sealed brief** (real matches need the source data): pick a past Cloud9 match and read the brief QTFY would have written from earlier games only. Press Reveal and each call turns right or wrong.
 - **Match plan:** where their traps go against where we like to plant, who they play now, and which agents to stop preparing for.
 - **Usual scans:** where Sova and Fade stand and which way they usually aim.
-- **Rounds, combos and stacks:** every round behind a habit and what happened next, skills they use together, and which early skill gives a stack away. These need the source data (see below).
+- **Stacks:** how they stack each site, and which early skill gives it away.
+- **Rounds and combos:** every round behind a habit and what happened next, and skills they use together. Real matches need the source data (see below).
 - **Self-scout:** the same board pointed at Cloud9, so you see what opponents can read.
 
 ## Does it work?
@@ -27,10 +28,10 @@ When QTFY said 64%, it happened 65% of the time. The rules, limits and the thing
 (cd app && npm install) # app packages, needs Node 20 or newer
 make app                # http://localhost:5173, using the aggregates in this repo
 ```
-That is all you need to try it. Round lists, combos, stacks and the sealed brief stay hidden, because match-level data is not in this repo.
+That is all you need to try it. Match-level data is not in this repo, so round lists, combos, rounds to watch and the sealed brief show made-up matches marked "Example" (`app/src/example/`).
 
 ### Rebuild from the source data
-This also turns on the match-level views on your own machine.
+This also replaces the examples with real matches on your own machine.
 ```bash
 make setup            # Python environment
 make data             # GRID starter data, cloned next to this repo (override with STL_DATA_DIR)

@@ -1,0 +1,75 @@
+/* Sealed brief. Builds on board.css (.qb variables, fonts, .qb-t tiles, .qb-face, .qb-conf); classes are qbr- prefixed. */
+.qbr-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 300px); gap: 10px; align-items: start; }
+.qbr-main { min-width: 0; }
+.qb .qbr-pick { max-width: 100%; }
+.qbr-note { color: var(--qb-mut); font-size: 16px; }
+
+/* brief */
+.qbr-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; }
+.qbr-brief h2 { font: 800 34px/1.05 var(--qb-head); }
+.qbr-head .qb-sub { margin-top: 4px; }
+.qbr-group { margin-top: 14px; }
+.qbr-group h3 { margin: 0 0 6px; font-size: 17px; font-weight: 700; }
+.qbr-calls { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.qbr-call { display: grid; grid-template-columns: 44px minmax(0, 1fr) minmax(0, 260px) 176px; gap: 0 14px; align-items: center; min-height: 68px; padding: 9px 12px; border-radius: 14px; background: var(--qb-soft); }
+.qbr-call[data-outcome="wrong"] { background: #fbe6df; }
+.qbr-call[data-outcome="right"] { background: #dff1e7; }
+.qbr-body { min-width: 0; }
+.qbr-text { font-weight: 700; line-height: 1.25; overflow-wrap: anywhere; }
+.qbr-expect { font-size: 14px; color: #3c4644; }
+.qbr-track { position: relative; height: 22px; margin: 0 8px 2px; }
+.qbr-track::before { content: ""; position: absolute; left: 0; right: 0; top: 9px; height: 4px; border-radius: 2px; background: #c9d2d0; }
+.qbr-mk { position: absolute; top: 0; transform: translateX(-50%); display: block; }
+.qbr-mk-league { width: 4px; height: 22px; border-radius: 2px; background: var(--qb-mut); }
+.qbr-mk-call { top: 3px; width: 16px; height: 16px; border-radius: 50%; background: var(--qb-ink); }
+.qbr-mk-real { top: 4px; width: 14px; height: 14px; transform: translateX(-50%) rotate(45deg); background: var(--qb-b); box-shadow: 0 0 0 2px #fff; animation: qbr-drop .32s ease-out both; }
+@keyframes qbr-drop { from { opacity: 0; top: -22px; } to { opacity: 1; top: 4px; } }
+.qbr-legend { list-style: none; margin: 14px 0 0; padding: 0; display: flex; flex-wrap: wrap; gap: 4px 18px; font-size: 14px; color: var(--qb-mut); }
+.qbr-legend li { display: flex; align-items: center; gap: 7px; }
+.qbr-k { display: inline-block; flex: none; }
+.qbr-k-league { width: 4px; height: 14px; border-radius: 2px; background: var(--qb-mut); }
+.qbr-k-call { width: 11px; height: 11px; border-radius: 50%; background: var(--qb-ink); }
+.qbr-k-real { width: 9px; height: 9px; transform: rotate(45deg); background: var(--qb-b); }
+.qbr-out { display: flex; align-items: center; gap: 9px; font-weight: 700; line-height: 1.2; }
+.qbr-out small { display: block; font-size: 13px; font-weight: 500; color: #3c4644; }
+.qbr-icon { display: grid; place-items: center; flex: none; width: 26px; height: 26px; border-radius: 50%; font-size: 15px; line-height: 1; background: var(--qb-mid); color: var(--qb-ink); }
+.qbr-out[data-outcome="right"] .qbr-icon { background: var(--qb-good); color: #00210f; }
+.qbr-out[data-outcome="wrong"] .qbr-icon { background: var(--qb-hot); color: #1d0700; }
+.qbr-out[data-outcome="not_tested"] { font-weight: 600; font-size: 14px; }
+.qbr-rule { margin-top: 14px; font-size: 14px; color: var(--qb-mut); }
+.qb .qbr-btn { flex: none; padding: 13px 30px; border-radius: 99px; background: var(--qb-ink); color: #fff; font-size: 17px; font-weight: 700; }
+.qb .qbr-btn-soft { background: var(--qb-soft); color: var(--qb-ink); }
+.qbr-result:not(:empty) { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 4px 20px; margin-top: 12px; padding: 12px 16px; border-radius: 14px; background: var(--qb-ink); color: #fff; }
+.qbr-final { font: 800 30px/1 var(--qb-head); overflow-wrap: anywhere; }
+.qbr-tally { font-size: 18px; font-weight: 700; }
+
+/* scorecard */
+.qbr-labels { list-style: none; margin: 14px 0 0; padding: 0; display: grid; gap: 6px; }
+.qbr-labels li { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; padding: 10px 12px; border-radius: 14px; background: var(--qb-soft); }
+.qbr-labels b { font: 800 30px/1 var(--qb-head); margin-left: auto; }
+.qbr-labels .qb-n { width: 100%; font-size: 14px; }
+.qbr-chart { margin: 14px 0 0; }
+.qbr-chart svg { display: block; width: 100%; max-width: 300px; height: auto; margin: 0 auto; }
+.qbr-ch-bg { fill: var(--qb-soft); }
+.qbr-ch-diag { stroke: var(--qb-mut); stroke-width: .8; stroke-dasharray: 3 2; }
+.qbr-ch-dot { fill: var(--qb-b); fill-opacity: .8; stroke: #fff; stroke-width: .6; }
+.qbr-ch-ax { font-size: 6px; fill: var(--qb-mut); }
+.qbr-chart figcaption { margin-top: 6px; font-size: 14px; }
+
+@media (max-width: 1000px) {
+  .qbr-grid { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 760px) {
+  .qbr-brief h2 { font-size: 28px; }
+  .qbr-call { grid-template-columns: 36px minmax(0, 1fr); gap: 8px 10px; padding: 10px; }
+  .qbr-side, .qbr-call .qbr-out { grid-column: 2; }
+  .qbr-call .qb-face { width: 36px; height: 36px; }
+}
+/* Four nav pills (with "Sealed brief") no longer fit beside the brand on a phone: let them wrap. */
+@media (max-width: 520px) {
+  .qb-head { grid-template-columns: auto minmax(0, 1fr); }
+  .qb-nav { flex-wrap: wrap; justify-content: flex-end; min-width: 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .qbr-mk-real { animation: none; }
+}

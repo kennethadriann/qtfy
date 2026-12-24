@@ -1,7 +1,7 @@
 # JetBrains Tooling
 
 ## Junie CLI: the build partner
-Junie CLI 26.10 runs headlessly from Claude Code through `scripts/junie.sh`. The wrapper logs each task, the session id, the cost and the files changed to `docs/AI_WORKFLOW_LOG.md`, and keeps the full transcript in `docs/junie-runs/`.
+Junie CLI (26.10, now 26.11) runs headlessly from Claude Code through `scripts/junie.sh`, which has three modes: a build task, `review` (Junie's read-only code reviewer) and `continue <session-id>` (follow up with context kept). Standing rules such as the data license live in `AGENTS.md`, which Junie loads itself. The wrapper logs each task, the session id, the cost and the files changed to `docs/AI_WORKFLOW_LOG.md`, and keeps the full transcript in `docs/junie-runs/`.
 
 **Division of labour**
 - **Claude Code** owns architecture, the data model (`models/*.sql`), metric definitions, statistical method, UI design, and review of every Junie diff.
@@ -15,7 +15,16 @@ Junie CLI 26.10 runs headlessly from Claude Code through `scripts/junie.sh`. The
 | `20261129-150303` | Implement and Test the Round Win-Probability Pipeline | $0.65 | Accepted |
 | `20261129-151507` | Build Aggregate Export Pipeline and Insight Tests | $0.78 | Accepted, then fixed by Claude Code (export size 78 MB → 18 MB) |
 | `20261129-152508` | Add Vite App Data and Map Unit Tests | $0.38 | Accepted |
-| | **Total** | **$2.30** | |
+| `20261129-154822` | Map label collisions and table-map linking | $0.78 | Accepted |
+| `20261130-142250` | Theme and calibration components | $0.40 | Accepted |
+| `20261225-005748` | Backtest tests and independent review; found real bugs in Claude Code's backtests | $0.87 | Accepted |
+| `20261225-010043` | Accidental launch by Claude Code, no changes | $0.18 | None |
+| `20261225-010224` | Fix the backtest bugs it found | $1.52 | Accepted |
+| `20261225-013103` | Port the approved scout board to React | $2.17 | Accepted |
+| `20261225-015544` | Sealed Brief view | $1.42 | Accepted; layout redone by Claude Code after a browser check |
+| `20261225-020425` | Trap map, line-up and rounds-to-watch tiles | $1.88 | Accepted with small fixes |
+| `20261225-021648` | Independent review of the whole branch | $1.17 | 4 findings, all fixed |
+| | **Total** | **$12.69** | |
 
 **What Junie added beyond the spec:** a forbidden-key license guard on every export write, stale-file cleanup, an extra `--sample` test, and an adaptation to the DuckDB 2.0 API change (`to_arrow_table`).
 

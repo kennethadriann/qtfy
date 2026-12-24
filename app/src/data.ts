@@ -25,7 +25,12 @@ export interface Index {
 export interface Cell {
   ability: string; agent: string; zone: string;
   rounds_played: number; rounds_with_cast: number; casts: number; median_cast_s: number | null;
-  usage_rate: number; league_usage_rate: number; usage_z: number;
+  /** Share of casts placed before barriers drop. */
+  setup_share: number;
+  /** Rate we expect next time (calibrated on earlier games only). */
+  usage_rate: number; forecast: number; league_usage_rate: number; usage_z: number;
+  /** False when the agent was not fielded in the team's last 3 games on this map. */
+  agent_recent: boolean;
   impact: number | null; impact_ci_lo: number | null; impact_ci_hi: number | null;
   win_rate_with: number | null; win_rate_without: number | null;
   usage_confidence: Conf; usage_edge_confidence: Conf; impact_confidence: Conf;
@@ -37,13 +42,13 @@ export interface LeagueCell {
 }
 export type Who = "them" | "self";
 export interface Worth {
-  effect: "helps" | "hurts" | "none" | "unknown";
+  effect: "helps" | "hurts" | "none" | "unknown" | "setup";
   size: "slightly" | "clearly" | "strongly" | null;
   per_rounds: number | null;
 }
 export interface Insight {
   habit: string; matters: string; action: string;
-  frequency: string; worth: Worth; confidence: Conf; badge: string;
+  frequency: string; worth: Worth; confidence: Conf;
   map: string; side: Side; ability: string; agent: string; zone: string;
   evidence: {
     rounds_with_cast: number; rounds_played: number; casts: number;
@@ -52,7 +57,22 @@ export interface Insight {
     league_rounds_with_cast: number; median_cast_s: number | null; movement: boolean;
   };
 }
+export interface Form {
+  /** Agents fielded in the last `recent_games` games on this map, with how many of those games each played. */
+  lineup: { agent: string; games: number }[];
+  recent_games: number;
+  /** The same five in every one of those games. */
+  settled: boolean;
+  season: number;
+  /** Last game on this map was more than 6 months before the export. */
+  stale: boolean;
+  /** Agents once played here but not in those games. */
+  dropped: string[];
+}
+export interface TrapArea { area: string; games: number; rounds: number; rounds_with_trap: number; rate: number; league_rate: number }
+export interface PlantArea { area: string; plants: number }
 export interface TeamMap {
+  form?: Form; traps?: TrapArea[]; plants?: PlantArea[];
   rounds: number; attack_rounds: number; defense_rounds: number;
   sides: Record<Side, Cell[]>; insights: Record<Side, Record<Who, Insight[]>>;
 }
@@ -88,6 +108,40 @@ export interface Metrics {
   holdout: { baseline: ModelScores; main: ModelScores };
   calibration_main: { bin: number; mean_pred: number | null; mean_obs: number | null; n: number }[];
 }
+export interface Scorecard {
+  briefs: number;
+  labels: Partial<Record<Conf, { tested: number; right: number; not_tested: number }>>;
+  bins: { bin: number; n: number; said: number; happened: number }[];
+}
+export type Outcome = "right" | "wrong" | "not_tested";
+export interface BriefCall {
+  side: Side; agent: string; ability: string; zone: string; text: string;
+  forecast: number; league: number; prior_rounds: number; prior_with: number;
+  confidence: Conf;
+  actual: number | null; rounds: number; rounds_with: number; outcome: Outcome;
+}
+export interface Brief {
+  id: number; us: string; opponent: string; team_id: string; event: string; played: string; map: string;
+  /** [us, them] */
+  score: [number, number]; prior_games: number; calls: BriefCall[];
+}
+export interface WatchRound {
+  opponent: string; played: string; round: number; score: [number, number]; clock: string; into_map: string;
+  before: number; after: number;
+  /** [theirs before, enemies before, theirs after, enemies after] */
+  alive: [number, number, number, number];
+  swing: number; won: boolean;
+}
+export type Watch = Record<string, Record<string, Partial<Record<Side, { habit: string; rounds: WatchRound[] }>>>>;
+
+/** Per-match files exist only on the machine that holds the data (dev server). Elsewhere: null. */
+async function getLocal<T>(name: string): Promise<T | null> {
+  if (!import.meta.env.DEV) return null;
+  return get<T>(`local/${name}.json`).catch(() => null);
+}
+export const loadBriefs = () => getLocal<Brief[]>("briefs");
+export const loadWatch = () => getLocal<Watch>("watch");
+export const loadScorecard = () => get<Scorecard>("scorecard.json");
 export const loadIndex = () => get<Index>("index.json");
 export const loadMetrics = () => get<Metrics>("winprob_metrics.json");
 export const loadMaps = () => get<MapMeta[]>("maps.json");
@@ -121,21 +175,22 @@ export function label(slug: string): string {
   return slug.split("-").map((w) => w.charAt(0).toUpperCase() + w.slice(1)).join(" ");
 }
 /** Median first-cast time, seconds after barriers drop. */
-export const secs = (x: number | null) => (x === null ? "–" : `${Math.round(x)} s`);
+export const secs = (x: number | null) => (x === null ? "–" : x < 0 ? "before barriers" : `${Math.round(x)} s`);
 export const pct = (x: number) => `${Math.round(x * 100)}%`;
 /** Kept for tests/methodology only; the UI speaks in rounds, not percentage points. */
 export const pp = (x: number) => `${x >= 0 ? "+" : "−"}${Math.abs(x * 100).toFixed(1)} pp`;
 export const sideWord = (s: Side) => (s === "attacker" ? "attack" : "defense");
-export const CONF_TEXT: Record<Conf, string> = { solid: "Sure", maybe: "Fairly sure", too_few: "Too few rounds" };
-export const CONF_BADGE: Record<Conf, string> = { solid: "🟢", maybe: "🟡", too_few: "🔴" };
+export const CONF_TEXT: Record<Conf, string> = { solid: "Sure", maybe: "Fairly sure", too_few: "Don't lean on it" };
 export const CONF_HELP =
-  "How sure we are, not how often it happens. 🟢 enough rounds, and both the habit and its effect are clearly real. " +
-  "🟡 probably real, but the evidence is thin. 🔴 too few rounds to say.";
+  "How likely the habit is to show up again, tested on past matches using earlier games only. " +
+  "'Sure' calls beat a generic scouting report about 3 times in 4, 'Fairly sure' calls about 6 times in 10.";
 export const FROM_HELP = "Where they stand when they use it. The data records every cast, not where it lands.";
 
 // ---- worth: mirror of export/insights.py worth() (parity-tested) ----
 export const NO_EFFECT = 0.01;
-export function worth(li: number | null, se: number | null): Worth {
+export const SETUP_AT = 0.5;
+export function worth(li: number | null, se: number | null, setupShare = 0): Worth {
+  if (setupShare >= SETUP_AT) return { effect: "setup", size: null, per_rounds: null };
   if (li === null || se === null || li === undefined || se === undefined) return { effect: "unknown", size: null, per_rounds: null };
   if (Math.abs(li) < NO_EFFECT || Math.abs(li) <= 1.96 * se) return { effect: "none", size: null, per_rounds: null };
   const a = Math.abs(li);
@@ -148,6 +203,7 @@ export function worth(li: number | null, se: number | null): Worth {
 /** Short table label from the VIEWER's side. A cast that helps the caster is good for "them" when
  *  scouting an opponent, and good for "you" when self-scouting. */
 export function worthShort(w: Worth, who: Who): string {
+  if (w.effect === "setup") return "Set before the round";
   if (w.effect === "none") return "No real effect";
   if (w.effect === "unknown") return "Not enough data";
   const goodForCaster = w.effect === "helps";
@@ -156,6 +212,7 @@ export function worthShort(w: Worth, who: Who): string {
   return `${size} for ${whom}`;
 }
 export function worthLong(w: Worth): string {
+  if (w.effect === "setup") return "It is placed before barriers drop, so its value cannot be measured round by round.";
   if (w.per_rounds === null) return w.effect === "none"
     ? "League-wide it does not change who wins the round (effect under 1 round in 100, or not clearly different from zero)."
     : "Too few league rounds with this cast from here to say.";
@@ -167,6 +224,7 @@ export function worthLong(w: Worth): string {
 const CONF_RANK: Record<Conf, number> = { too_few: 0, maybe: 1, solid: 2 };
 /** Mirror of export/insights.py claim_confidence(): the habit AND the worth claim. */
 export function claimConfidence(edge: Conf, w: Worth, leagueConf: Conf | null, leagueRounds: number): Conf {
+  if (w.effect === "setup") return edge;
   let wc: Conf;
   if (w.effect === "helps" || w.effect === "hurts") wc = leagueConf ?? "too_few";
   else if (w.effect === "none") wc = leagueRounds >= 200 ? "solid" : leagueRounds >= 50 ? "maybe" : "too_few";

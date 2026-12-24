@@ -35,12 +35,14 @@ Calibration: predicted vs observed win rate agrees within ~2 pts in every decile
 **Downstream use:** `fct_winprob` holds a 5-fold *out-of-fold* prediction for every state (grouped by series), so utility-impact deltas are never computed from in-sample predictions. Per the data license, the model is used only inside this project during the hackathon.
 
 ## Zones
-Cast positions (supplement 3D position when available, else GRID caster position) are mapped to the nearest valorant-api callout (`models/40_zones.sql`; median distance 7.9 m). For damaging utility, victim positions give a landing-zone proxy (`fct_ability_hits`). Non-damaging utility has no landing point in the data, so zones read as **"cast from"**.
+Cast positions (supplement 3D position when available, else GRID caster position) get a callout name in `models/40_zones.sql`: the site when the caster stands inside that site's plant area (the box holding 90% of real plants), otherwise the nearest valorant-api callout. For damaging utility, victim positions give a landing-zone proxy (`fct_ability_hits`). Non-damaging utility has no landing point in the data, so zones read as **"cast from"**.
+
+**Correction (2026-12-25).** On Pearl and Sunset the published callout points mark the *corner* of each area, not its centre, so most labels were shifted. `scripts/fix_callouts.py` replaces them with points placed by hand on the minimap. The site rule above fixes casts made on site that used to read as Main or Back.
 
 **What the data does and does not record.** GRID logs every cast as a `player-used-ability` event, damaging or not (e.g. 34k Omen Shrouded Steps, 131k Omen smokes). The supplement adds the caster's exact 3D position and aim at that moment. What is missing for non-damaging utility is where it *lands*: where a smoke blooms, a flash pops, or a teleport ends. The insight text is written to match:
 - Every sentence says "**from** {zone}", including on defense, because lineups land somewhere else.
 - Movement abilities (Shrouded Step, From the Shadows, Tailwind, Updraft, Blast Pack, Gatecrash, Rendezvous, High Gear, Light Speed, Dimensional Drift) say "**starts** … from {zone}" and the advice states that the destination is not in the data.
-- Timing comes from the data, not from the template: the median time of the first cast per round, after barriers drop ("right as barriers drop" when ≤ 5 s).
+- Timing comes from the data, not from the template: the median time of the first cast per round, after barriers drop ("before barriers drop" for set-ups, "right as barriers drop" when ≤ 5 s).
 
 ## Utility impact score (`models/50_utility_impact.sql`)
 For each live-phase cast (1,016,128 casts):
@@ -63,13 +65,40 @@ Team × map × side × ability × zone cells (`models/60_mart_utility.sql`). Unc
 - **League-wide impact per ability × zone is measurable** (hundreds to thousands of cast-rounds per cell).
 - **Team-specific impact is mostly noise** (between-team SD ≈ 0.1 pp per zone, 0.6 pp per ability). Every team's impact is shrunk toward the league mean (empirical Bayes, τ² estimated per level by method of moments), and QTFY almost never claims a team-specific impact effect. It says "they do X a lot; league-wide, X from there is worth Y", not "their X wins them Y%".
 
-## Confidence labels (defined once in `models/60_mart_utility.sql`)
-| Label | Usage claim ("32/41 rounds") | Usage edge vs league | League impact | Team impact (shrunk) |
-|---|---|---|---|---|
-| 🟢 solid | ≥ 20 rounds with agent | ≥ 20 rounds and \|z\| ≥ 2.5 | ≥ 200 cast-rounds and 95% CI excludes 0 | ≥ 20 cast-rounds and shrunk 95% CI excludes 0 |
-| 🟡 maybe | ≥ 8 rounds | ≥ 8 rounds and \|z\| ≥ 1.5 | ≥ 50 cast-rounds | ≥ 10 cast-rounds |
-| 🔴 too few | otherwise | otherwise | otherwise | otherwise |
+## Traps count before the round starts
+Most defensive set-up utility goes down in the buy phase: 93% of Shear, 89% of Trapwire and Turret, 74% of Cyber Cage. The first version counted live casts only and missed them. Now the 13 set-up abilities in `ref_setup_abilities` count in both phases for **how often**. Win probability starts when barriers drop, so a set-up is **never given a value in rounds**: the card says so (`worth = setup`).
 
+## Forecasts and confidence labels (`models/70_forecast.sql`)
+A label answers "will they do it again?", so it is set by a forecast that was tested on matches it never saw.
+
+- **Forecast** = (rounds with the habit + 30 × other teams' rate) / (rounds played with the agent + 30).
+- **Strict:** the team's history and the other teams' rate use only games that started before the match being forecast.
+- **A call is right** when the match lands closer to our forecast than to other teams' rate. In plain words: did scouting beat a generic report?
+
+| Label | Rule | Past calls tested | Right |
+|---|---|---|---|
+| Sure | ≥ 20 points above other teams, seen in ≥ 75% of games, agent fielded in the last 3 games | 1,125 | **74%** |
+| Fairly sure | ≥ 10 points above, seen in ≥ 50% of games, agent recent | 6,041 | **59%** |
+| Don't lean on it | anything else | not called | |
+
+Calls are capped at five per side, one per ability, across 1,993 past team-games. Another 2,756 calls could not be tested because the team did not field that agent (or for under 5 rounds). They are reported, not hidden.
+
+| We said | It happened | Forecasts |
+|---|---|---|
+| 24% | 23% | 18,875 |
+| 44% | 44% | 3,542 |
+| 64% | 65% | 1,135 |
+| 84% | 85% | 399 |
+
+**Limits.** The thresholds were chosen on the same history they are scored on, though each forecast is strictly out of sample. Calls within one match are not independent. High forecasts include things most teams do.
+
+**Impact confidence** is separate: league impact is Sure with ≥ 200 cast-rounds and a 95% interval that excludes 0, Fairly sure with ≥ 50.
+
+## Match plan (`models/80_match_plan.sql`)
+- **Traps per site:** share of defence rounds, last 5 games, with at least one sentinel trap, camera or turret placed from that site area before barriers drop or in the first 20 s.
+- **The open site is mostly the map, not the team.** The least-trapped site stayed least trapped in the next game 79% of the time (942 games, chance about 40%). But simply naming the site *every* team leaves lighter scores 81%. So the app shows the league line and says when a gap is normal for the map.
+- **Going away from the traps** (rounds with a plant, ≥ 60% of pre-round set-up utility on one site): attackers won 72.6% planting elsewhere against 69.8% planting into it (18,327 rounds). Better on 10 of 12 maps, level on Split, worse on Breeze. A lean, not proof: teams choose where to go.
+- **Line-up:** agents over the last 3 games on a map, with how many of those games each played. Maps with fewer than 2 games are left out, so no published line-up or trap rate rests on one game. Only the season is published, not a date. Agents not fielded in the last 3 games on a map are listed as dropped, and habits that depend on them are never called.
 
 ## From numbers to coach language (`export/insights.py`, mirrored in `app/src/data.ts`)
 Every card answers three questions: **the habit**, **does it matter**, and **what to do**.
@@ -79,11 +108,11 @@ Every card answers three questions: **the habit**, **does it matter**, and **wha
 | How often (words) | ≥ 60% of rounds "almost always" · 35–60% "often" · 15–35% "sometimes" · < 15% "occasionally (more than other teams do)". "Expect" is never used below 50%. |
 | Does it matter | League-wide worth of that ability from that spot. **No real effect** if under 1 pp or the 95% interval crosses zero; otherwise "slightly" (< 2.5 pp), "clearly" (< 5 pp), "strongly". Shown in rounds, not percentage points: worth *w* ≈ "1 extra round won for every 1/*w* rounds they use it". |
 | Viewer's side | Opponent view: helps the caster = "good for them". Self-scout: = "good for you". |
-| How sure (🟢/🟡/🔴) | The weaker of (a) the habit's usage-edge confidence and (b) the worth claim's confidence. A "no real effect" claim is 🟢 only with ≥ 200 league cast-rounds. Separate from how often. |
+| How sure | The weaker of (a) the habit's forecast label and (b) the worth claim's confidence. For set-ups only (a), because no worth is claimed. A "no real effect" claim is Sure only with ≥ 200 league cast-rounds. Separate from how often. |
 | Ranking of "3 things to know" | habit strength (usage z) × (0.25 + real effect, capped at 3 pp) × confidence weight, one card per ability, per side. A real effect outranks a bigger habit that does nothing. |
-| Excluded | Spawn casts (round-start buffs and lineups from spawn), buy-phase casts. |
+| Excluded | Spawn casts (round-start buffs and lineups from spawn). Buy-phase casts of anything that is not a set-up ability. |
 
-**Why most cards say "no real effect".** About 1 in 10 well-sampled habit cells shows a league-wide effect of ≥ 1 pp that is clearly non-zero. Lengthening the window does not change that: significant cells were 429 / 420 / 432 at 10 / 20 / 30 s, while the median standard error grew 1.8 → 2.5 → 3.0 pp. The 10-second window stays. Saying "don't over-prepare for it" is a real, useful scouting answer.
+**Why most cards say "no real effect".** About 1 in 10 well-sampled habit cells shows a league-wide effect of ≥ 1 pp that is clearly non-zero. Lengthening the window does not change that: significant cells were 429 / 420 / 432 at 10 / 20 / 30 s, while the median standard error grew 1.8 → 2.5 → 3.0 pp. The 10-second window stays. Those cards now say what they are still good for: reading where a player is.
 
 **Landing view.** The export picks a main-VCT opponent, map and side whose top card has a real effect (`index.json → featured`).
 
@@ -105,3 +134,19 @@ Every card answers three questions: **the habit**, **does it matter**, and **wha
 - **Defense tells do not replicate**: no better than the base rate.
 - Coverage is low: a learned tell fires in ~4% of team-rounds.
 - Per-tell counters have 3–9 rounds per option: too few to claim.
+
+## Why the labels changed: the first version failed this test (2026-12-25, `analysis/coach_backtest.py`, `analysis/habit_backtest.py`)
+Learn on each team's older 70% of games, test on its newer 30%. Gap = team minus league on the same map.
+
+**Coach questions, per team × map.** Pass rule fixed in advance: slope of test gap on train gap ≥ 0.3 with a 95% CI above 0, ≥ 20 claims, ≥ 70% of claims keep their direction. **None of the 10 metrics passed.** Closest: rush share (slope 0.43, 59% keep direction) and plant time (0.31, 61%). Pooling each team's maps (exploratory, added after seeing the first result) helps: plant time (slope 0.54, 82% keep direction), retake win (0.43, 85%) and first duel won on attack (0.38, 71%) then meet the rule, though the last two may just reflect team strength.
+
+**Shipped utility habits**, using the app's own card rule ("more than league"):
+
+| Label | Split | Claims | Claimed (league) | On unseen games (league) | Gap kept | Still above league |
+|---|---|---|---|---|---|---|
+| solid | newer 30% | 1,071 | 36% (15%) | 23% (15%) | 39% | 67% |
+| solid | random 30% | 1,324 | 36% (15%) | 26% (15%) | 53% | 76% |
+| maybe | newer 30% | 1,375 | 32% (17%) | 21% (16%) | 33% | 61% |
+| maybe | random 30% | 1,701 | 31% (17%) | 23% (16%) | 48% | 69% |
+
+Habits are real on average but overstated. About half the gap disappears even with no time difference, so most of the loss is an overconfident label: it treats rounds within a match as independent and keeps only the cells that stand out. Teams changing over time costs a further ~15 points. This is why the labels were rebuilt around strict forecasts (see above).

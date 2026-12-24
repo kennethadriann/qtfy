@@ -1,0 +1,279 @@
+Junie 26.12.2 (4327.12) (pid=27649): log file: ~/.junie/logs/log-2026-12-25_013104-pid-27649.log
+Authenticated successfully
+[38;5;78m●[0m [1mvercel requires authorization[0m
+[38;5;247mMCP server 'vercel' requires authorization: state: PENDING_ACTION[0m
+[38;5;247mI'm checking whether the injected next-cache-components skill applies to this React and Vite app, since it looks like a poor fit, and I'm weighing whether reading it is worth one call before I open the spec.[0m
+[38;5;78m●[0m [1mOpened file[0m
+[38;5;247mdocs/FRONTEND_PLAN.md[0m
+[38;5;247mThe front-end plan was opened for review; no changes were made.[0m
+[38;5;78m●[0m [1mOpened file[0m
+[38;5;247mapp/src/data.ts[0m
+[38;5;247mThe data file was opened, but its contents were truncated.[0m
+[38;5;78m●[0m [1mOpened file[0m
+[38;5;247mapp/src/App.tsx[0m
+[38;5;247mThe app’s main component file was opened.[0m
+[38;5;78m●[0m [1mOpened file[0m
+[38;5;247mapp/mock/board.html[0m
+[38;5;247mThe board mockup file was opened.[0m
+[38;5;247mI confirmed this is a Vite project rather than Next, so I'm setting aside the skill hint and will note that in my reply. I'm now reviewing the app structure, including the entry file, styles, tests, config, and existing components, to see what can be reused before building from the mockup.[0m
+[38;5;247m! Running: [39;1mcd app && ls -la src src/* mock public 2>/dev/null | head -80; cat package.json index.html src/main.tsx; ls; cat eslint.config.* vite.config.* tsconfig*.json 2>/dev/null; wc -l src/*.css src/*.tsx src/*.ts; git -C .. status --short[0m
+[38;5;78m●[0m [1mcd app && ls -la src src/* mock public 2>/dev/null | head -80; cat package.json index.html src/main.tsx; ls; cat eslint.config.* vite.config.* tsconfig*.json 2>/dev/null; wc -l src/*.css src/*.tsx src/*.ts; git -C .. status --short[0m
+[38;5;241m| -rw-r--r--@ 1 user  staff  28032 30 Nov 14:26 src/App.tsx[0m
+[38;5;241m| ...[0m
+[38;5;241m| ?? docs/junie-runs/20261225-013103.log[0m
+[38;5;241m| ?? tests/test_backtests.py[0m
+[38;5;247mThe app’s source and configuration were inspected, and the repository status showed several untracked files.[0m
+[38;5;247m! Running: [39;1mls src; cat package.json index.html src/main.tsx; ls -a; [0m
+[38;5;78m●[0m [1mls src; cat package.json index.html src/main.tsx; ls -a; [0m
+[38;5;241m| App.tsx[0m
+[38;5;241m| ...[0m
+[38;5;241m| tsconfig.node.json[0m
+[38;5;241m| vite.config.ts[0m
+[38;5;247mThe command completed successfully and listed project files, though some output was truncated.[0m
+[38;5;247m! Running: [39;1mcat tsconfig.app.json .oxlintrc.json vite.config.ts; cat src/MapBoard.test.ts | head -60; sed -n 1,80p src/MapBoard.tsx; cat src/theme.ts; head -60 src/index.css[0m
+[38;5;78m●[0m [1mcat tsconfig.app.json .oxlintrc.json vite.config.ts; cat src/MapBoard.test.ts | head -60; sed -n 1,80p src/MapBoard.tsx; cat src/theme.ts; head -60 src/index.css[0m
+[38;5;241m| {[0m
+[38;5;241m| ...[0m
+[38;5;241m| .dim { color: var(--muted); }[0m
+[38;5;241m| abbr[title] { text-decoration: underline dotted; text-underline-offset: 3px; cursor: help; }[0m
+[38;5;247mThe configuration and source excerpts were printed successfully, with no errors or warnings reported.[0m
+[38;5;247mI confirmed the app is a Vite, React 19, and TypeScript project rather than Next.js, so the task is to port the mockup board into typed components with a tested model while keeping the existing filters and states. I'm now checking the MapBoard component, its tests, and the project's TypeScript, lint, and Vite configs before making changes.[0m
+[38;5;78m●[0m [1mOpened file[0m
+[38;5;247m/var/folders/jg/tlcw5_4x47d1x_4k_f7s5y300000gn/T/junie-session-261225-013105-1b93/.output.txt[0m
+[38;5;247mThe command completed successfully, and its output was opened.[0m
+[38;5;247m! Running: [39;1mcat src/Calibration.tsx; grep -n "tile-how\|tile-numbers\|\.cal\b\|\.cal \|\.big\|\.fine\|\.kicker\|\.state-msg\|\.tile \|\.tile{\|^\.tile\|@media" src/index.css | head -40; cat src/data.test.ts | head -20; grep -n "environment" vite.config.ts package.json; ls public; ls public/data 2>/dev/null | head[0m
+[38;5;78m●[0m [1mcat src/Calibration.tsx; grep -n "tile-how\|tile-numbers\|\.cal\b\|\.cal \|\.big\|\.fine\|\.kicker\|\.state-msg\|\.tile \|\.tile{\|^\.tile\|@media" src/index.css | head -40; cat src/data.test.ts | head -20; grep -n "environment" vite.config.ts package.json; ls public; ls public/data 2>/dev/null | head[0m
+[38;5;241m| export interface CalBin { mean_pred: number | null; mean_obs: number | null; n: number }[0m
+[38;5;241m| ...[0m
+[38;5;241m| teams[0m
+[38;5;241m| winprob_metrics.json[0m
+[38;5;247mThe calibration component and related styles, test data, environment settings, and available public data assets were inspected.[0m
+[38;5;78m●[0m [1mEdited files[0m
+[38;5;247mCreated src/board/model.ts[0m
+[38;5;247mCreated the board model with logic for selecting and laying out habits, calculating area shares and time bins, and painting minimap sites.[0m
+[38;5;247mI've built the board's core logic in board/model.ts, covering the habit list, marker layout, effect labels, site painting, area split and time bins, with no browser available so layout checks will be done by reading the CSS. Next I'm moving on to agents.ts, then the components, styles, App.tsx and the tests.[0m
+[38;5;78m●[0m [1mEdited files[0m
+[38;5;247mCreated src/board/agents.ts[0m
+[38;5;247mCreated agent artwork utilities for fetching and parsing portraits, ability icons, and gradients, with initials and fallback styling when artwork is unavailable.[0m
+[38;5;78m●[0m [1mEdited files[0m
+[38;5;247mCreated src/board/AgentFace.tsx[0m
+[38;5;247mCreated a React agent portrait component that displays initials when the portrait fails to load and hides the ability badge if its image fails.[0m
+[38;5;78m●[0m [1mEdited files[0m
+[38;5;247mCreated src/board/MapTile.tsx[0m
+[38;5;247mA new map tile component was created, with validation suggesting a `"use client"` directive for its React hooks.[0m
+[38;5;247mI've built the AgentFace component with portrait, gradient, ability badge, and an initials fallback fully in place, and I've set aside the Next.js-specific "use client" hints since this is a Vite project. I'm now starting on the MapTile component, which will track its width with a ResizeObserver and draw the sites onto a canvas.[0m
+[38;5;78m●[0m [1mEdited files[0m
+[38;5;247mUpdated src/board/MapTile.tsx[0m
+[38;5;247mUpdated the component’s React type imports and consolidated the data imports.[0m
+[38;5;78m●[0m [1mEdited files[0m
+[38;5;247mCreated src/board/KnowFirst.tsx[0m
+[38;5;247mCreated a selectable “Know these first” list showing insight cards with confidence, sample size, and a color key.[0m
+[38;5;78m●[0m [1mEdited files[0m
+[38;5;247mCreated src/board/HabitDetail.tsx[0m
+[38;5;247mCreated the HabitDetail component to display selected habit usage, round history, confidence, and recommended action.[0m
+[38;5;78m●[0m [1mEdited files[0m
+[38;5;247mCreated src/board/AreaSplit.tsx[0m
+[38;5;247mCreated a component that displays utility cast shares by map area, with an empty state when no area data is available.[0m
+[38;5;78m●[0m [1mEdited files[0m
+[38;5;247mCreated src/board/LeagueCompare.tsx[0m
+[38;5;247mCreated a league comparison component that displays sorted usage rates against league rates and allows selecting an item.[0m
+[38;5;78m●[0m [1mEdited files[0m
+[38;5;247mCreated src/board/Timing.tsx[0m
+[38;5;247mA new timing component was created to display ability cast times and allow selection of entries.[0m
+[38;5;78m●[0m [1mEdited files[0m
+[38;5;247mCreated src/board/Board.tsx[0m
+[38;5;247mThe board component was created, with validation suggesting a `"use client"` directive for its React hooks.[0m
+[38;5;78m●[0m [1mEdited files[0m
+[38;5;247mCreated src/board/Method.tsx[0m
+[38;5;247mCreated a Method view displaying calibration results, held-out performance metrics, evidence counts, and a summary of measurable habits.[0m
+[38;5;247mI've finished the five remaining tile components and built Board.tsx and Method.tsx, with the legend and labels settled. I'm now porting the mockup styles into board.css, scoped under the `.qb` class, and then rewriting App.tsx.[0m
+[38;5;78m●[0m [1mEdited files[0m
+[38;5;247mCreated src/board/board.css[0m
+[38;5;247mA stylesheet for the Scout board was created with responsive layout and reduced-motion styling.[0m
+[38;5;78m●[0m [1mEdited files[0m
+[38;5;247mUpdated src/App.tsx[0m
+[38;5;247mThe App.tsx component was created successfully, with no errors and several suggestions about adding a “use client” directive.[0m
+[38;5;247m! Running: [39;1mcd .. && .venv/bin/python - <<'EOF'[0m
+[1mp='app/index.html'[0m
+[1ms=open(p).read()[0m
+[1ms=s.replace('''    <meta name="color-scheme" content="light dark" />[0m
+[1m    <script>try{var t=localStorage.getItem("qtfy-theme");if(t==="light"||t==="dark")document.documentElement.dataset.theme=t}catch(e){}</script>[0m
+[1m''','''    <meta name="color-scheme" content="light" />[0m
+[1m''')[0m
+[1ms=s.replace('<title>QTFY scouting board</title>','<title>QTFY: does their utility win rounds?</title>')[0m
+[1ms=s.replace('family=Inter:opsz,wght@14..32,400;14..32,500;14..32,600;14..32,700&family=JetBrains+Mono:wght@400;500&display=swap','family=Sofia+Sans+Extra+Condensed:wght@800&family=Sofia+Sans:wght@500;600;700&family=Inter:opsz,wght@14..32,400;14..32,500;14..32,600;14..32,700&family=JetBrains+Mono:wght@400;500&display=swap')[0m
+[1mopen(p,'w').write(s)[0m
+[1mEOF[0m
+[1mgit diff --stat app/index.html; sed -n 15,45p app/src/index.css[0m
+[38;5;78m●[0m [1mcd .. && .venv/bin/python - <<'EOF'[0m
+[1mp='app/index.html'[0m
+[1ms=open(p).read()[0m
+[1ms=s.replace('''    <meta name="color-scheme" content="light dark" />[0m
+[1m    <script>try{var t=localStorage.getItem("qtfy-theme");if(t==="light"||t==="dark")document.documentElement.dataset.theme=t}catch(e){}</script>[0m
+[1m''','''    <meta name="color-scheme" content="light" />[0m
+[1m''')[0m
+[1ms=s.replace('<title>QTFY scouting board</title>','<title>QTFY: does their utility win rounds?</title>')[0m
+[1ms=s.replace('family=Inter:opsz,wght@14..32,400;14..32,500;14..32,600;14..32,700&family=JetBrains+Mono:wght@400;500&display=swap','family=Sofia+Sans+Extra+Condensed:wght@800&family=Sofia+Sans:wght@500;600;700&family=Inter:opsz,wght@14..32,400;14..32,500;14..32,600;14..32,700&family=JetBrains+Mono:wght@400;500&display=swap')[0m
+[1mopen(p,'w').write(s)[0m
+[1mEOF[0m
+[1mgit diff --stat app/index.html; sed -n 15,45p app/src/index.css[0m
+[38;5;241m| app/index.html | 7 +++----[0m
+[38;5;241m| ...[0m
+[38;5;241m| --row-hover: #1f1f21;[0m
+[38;5;241m| color-scheme: dark;[0m
+[38;5;247mThe page title and font imports were updated, and its metadata was changed to specify a light color scheme.[0m
+[38;5;247mI rewrote the board styles and App.tsx and updated index.html to load the new fonts, title, and light-only color scheme, though the App.tsx edit initially failed to apply. Next, I'm redoing the App.tsx edit with a Python script and removing the dark-theme blocks from index.css.[0m
+[38;5;247m! Running: [39;1m.venv/bin/python - <<'EOF'[0m
+[1mimport re[0m
+[1mp='app/src/App.tsx'; s=open(p).read()[0m
+[1ms=s.replace('import { useEffect, useMemo, useState } from "react";','import { type ReactNode, useEffect, useMemo, useState } from "react";',1)[0m
+[1ms=s.replace('children: React.ReactNode;','children: ReactNode;',1)[0m
+[1mopen(p,'w').write(s)[0m
+[1mp='app/src/index.css'; s=open(p).read()[0m
+[1ma=s.index('@media (prefers-color-scheme: dark) {\n  :root:not([data-theme="light"])')[0m
+[1mb=s.index(':root[data-theme="dark"] {')[0m
+[1mb=s.index('}\n',b)+2[0m
+[1ms=s[:a]+s[b:][0m
+[1ms=s.replace("Tokens: light by default; dark via the system (unless the viewer chose light) or an explicit choice.","Tokens: light theme only for now.")[0m
+[1mopen(p,'w').write(s)[0m
+[1mEOF[0m
+[1mgrep -n "ReactNode" app/src/App.tsx; sed -n 1,22p app/src/index.css; grep -n "dark" app/src/index.css[0m
+[38;5;203m●[0m [1m.venv/bin/python - <<'EOF'[0m
+[1mimport re[0m
+[1mp='app/src/App.tsx'; s=open(p).read()[0m
+[1ms=s.replace('import { useEffect, useMemo, useState } from "react";','import { type ReactNode, useEffect, useMemo, useState } from "react";',1)[0m
+[1ms=s.replace('children: React.ReactNode;','children: ReactNode;',1)[0m
+[1mopen(p,'w').write(s)[0m
+[1mp='app/src/index.css'; s=open(p).read()[0m
+[1ma=s.index('@media (prefers-color-scheme: dark) {\n  :root:not([data-theme="light"])')[0m
+[1mb=s.index(':root[data-theme="dark"] {')[0m
+[1mb=s.index('}\n',b)+2[0m
+[1ms=s[:a]+s[b:][0m
+[1ms=s.replace("Tokens: light by default; dark via the system (unless the viewer chose light) or an explicit choice.","Tokens: light theme only for now.")[0m
+[1mopen(p,'w').write(s)[0m
+[1mEOF[0m
+[1mgrep -n "ReactNode" app/src/App.tsx; sed -n 1,22p app/src/index.css; grep -n "dark" app/src/index.css[0m
+[38;5;241m| 1:import { type ReactNode, useEffect, useMemo, useState } from "react";[0m
+[38;5;241m| ...[0m
+[38;5;241m| html, body { margin: 0; background: var(--bg); }[0m
+[38;5;241m| body {[0m
+[38;5;78m●[0m [1mEdited files[0m
+[38;5;247mCreated app/src/board/model.test.ts[0m
+[38;5;247mA new test file was created with coverage for board model behavior; no test results were reported.[0m
+[38;5;78m●[0m [1mEdited files[0m
+[38;5;247mCreated app/src/board/agents.test.ts[0m
+[38;5;247mCreated tests covering agent slug matching, parsing, fallbacks, and handling failed requests.[0m
+[38;5;247m! Running: [39;1mcd app && npm test 2>&1 | tail -25; npx tsc -b --noEmit 2>&1 | tail -30; echo TSC=$?; npm run lint 2>&1 | tail -30[0m
+[38;5;78m●[0m [1mcd app && npm test 2>&1 | tail -25; npx tsc -b --noEmit 2>&1 | tail -30; echo TSC=$?; npm run lint 2>&1 | tail -30[0m
+[38;5;241m| > qtfy-app@0.0.0 test[0m
+[38;5;241m| ...[0m
+[38;5;241m| src/App.tsx:123:21: warning react(set-state-in-effect): Calling setState synchronously within an effect can trigger cascading renders help: Effects should synchronize React with external systems. Calling setState synchronously inside an effect starts another render and is usually unnecessary. Derive the value during render, initialize state directly, or update it from the event that caused the change. Use an effect only when synchronizing with an external system.[0m
+[38;5;241m| src/App.tsx:16:3: warning react-hooks(exhaustive-deps): React Hook useEffect contains a call to setState. Without a list of dependencies, this can lead to an infinite chain of updates. help: Consider adding an empty list of dependencies to make it clear which values are intended to be stable.[0m
+[38;5;247mThe tests, TypeScript check, and lint command completed successfully, with React-related lint warnings reported.[0m
+[38;5;247mI found that the test suite passes (57 tests) and the type check is clean, and I replaced the new agent reset effect in App.tsx with values derived during render, since the remaining lint warnings were already there before. I'm now running the build to confirm the changes compile.[0m
+[38;5;247m! Running: [39;1mcd .. && .venv/bin/python - <<'EOF'[0m
+[1mp='app/src/App.tsx'; s=open(p).read()[0m
+[1ms=s.replace('''  useEffect(() => { setAgent(""); setAbility(""); }, [teamId, map]);[0m
+
+[1m''','')[0m
+[1ms=s.replace('''  const agents = useMemo(() => [...new Set(sideCells.map((c) => c.agent))].sort(), [sideCells]);[0m
+[1m  const abilities = useMemo([0m
+[1m    () => [...new Set(sideCells.filter((c) => !agent || c.agent === agent).map((c) => c.ability))].sort(),[0m
+[1m    [sideCells, agent]);[0m
+[1m''','''  const agents = useMemo(() => [...new Set(sideCells.map((c) => c.agent))].sort(), [sideCells]);[0m
+[1m  // Filters that no longer apply (new team, map or side) fall back to "all" instead of emptying the board.[0m
+[1m  const agentOn = agents.includes(agent) ? agent : "";[0m
+[1m  const abilities = useMemo([0m
+[1m    () => [...new Set(sideCells.filter((c) => !agentOn || c.agent === agentOn).map((c) => c.ability))].sort(),[0m
+[1m    [sideCells, agentOn]);[0m
+[1m  const abilityOn = abilities.includes(ability) ? ability : "";[0m
+[1m''')[0m
+[1ms=s.replace('''<select aria-label="Agent" value={agent}''','''<select aria-label="Agent" value={agentOn}''')[0m
+[1ms=s.replace('''<select aria-label="Ability" value={ability}''','''<select aria-label="Ability" value={abilityOn}''')[0m
+[1ms=s.replace('''who={who} agent={agent} ability={ability} book={book} />''','''who={who} agent={agentOn} ability={abilityOn} book={book} />''')[0m
+[1ms=s.replace('''onChange={(e) => setTeamId(e.target.value)}>''','''onChange={(e) => { setTeamId(e.target.value); setAgent(""); setAbility(""); }}>''')[0m
+[1ms=s.replace('''onChange={(e) => setMap(e.target.value)}>''','''onChange={(e) => { setMap(e.target.value); setAgent(""); setAbility(""); }}>''')[0m
+[1mopen(p,'w').write(s)[0m
+[1mEOF[0m
+[1mcd app && npx tsc -b --noEmit; echo TSC=$?; npm run lint 2>&1 | grep -c warning; npm run lint >/dev/null 2>&1; echo LINT=$?; npm run build 2>&1 | tail -12; echo BUILD=$?[0m
+[38;5;78m●[0m [1mcd .. && .venv/bin/python - <<'EOF'[0m
+[1mp='app/src/App.tsx'; s=open(p).read()[0m
+[1ms=s.replace('''  useEffect(() => { setAgent(""); setAbility(""); }, [teamId, map]);[0m
+
+[1m''','')[0m
+[1ms=s.replace('''  const agents = useMemo(() => [...new Set(sideCells.map((c) => c.agent))].sort(), [sideCells]);[0m
+[1m  const abilities = useMemo([0m
+[1m    () => [...new Set(sideCells.filter((c) => !agent || c.agent === agent).map((c) => c.ability))].sort(),[0m
+[1m    [sideCells, agent]);[0m
+[1m''','''  const agents = useMemo(() => [...new Set(sideCells.map((c) => c.agent))].sort(), [sideCells]);[0m
+[1m  // Filters that no longer apply (new team, map or side) fall back to "all" instead of emptying the board.[0m
+[1m  const agentOn = agents.includes(agent) ? agent : "";[0m
+[1m  const abilities = useMemo([0m
+[1m    () => [...new Set(sideCells.filter((c) => !agentOn || c.agent === agentOn).map((c) => c.ability))].sort(),[0m
+[1m    [sideCells, agentOn]);[0m
+[1m  const abilityOn = abilities.includes(ability) ? ability : "";[0m
+[1m''')[0m
+[1ms=s.replace('''<select aria-label="Agent" value={agent}''','''<select aria-label="Agent" value={agentOn}''')[0m
+[1ms=s.replace('''<select aria-label="Ability" value={ability}''','''<select aria-label="Ability" value={abilityOn}''')[0m
+[1ms=s.replace('''who={who} agent={agent} ability={ability} book={book} />''','''who={who} agent={agentOn} ability={abilityOn} book={book} />''')[0m
+[1ms=s.replace('''onChange={(e) => setTeamId(e.target.value)}>''','''onChange={(e) => { setTeamId(e.target.value); setAgent(""); setAbility(""); }}>''')[0m
+[1ms=s.replace('''onChange={(e) => setMap(e.target.value)}>''','''onChange={(e) => { setMap(e.target.value); setAgent(""); setAbility(""); }}>''')[0m
+[1mopen(p,'w').write(s)[0m
+[1mEOF[0m
+[1mcd app && npx tsc -b --noEmit; echo TSC=$?; npm run lint 2>&1 | grep -c warning; npm run lint >/dev/null 2>&1; echo LINT=$?; npm run build 2>&1 | tail -12; echo BUILD=$?[0m
+[38;5;241m| TSC=0[0m
+[38;5;241m| ...[0m
+[38;5;241m| ✓ built in 284ms[0m
+[38;5;241m| BUILD=0[0m
+[38;5;247mFilter changes were completed, and TypeScript checks, linting, and the production build all passed.[0m
+[38;5;247m! Running: [39;1mnpm test 2>&1 | tail -5; npm run lint 2>&1 | grep -o "^src/[^:]*" | sort | uniq -c; git -C .. status --short app[0m
+[38;5;78m●[0m [1mnpm test 2>&1 | tail -5; npm run lint 2>&1 | grep -o "^src/[^:]*" | sort | uniq -c; git -C .. status --short app[0m
+[38;5;241m| Test Files  6 passed (6)[0m
+[38;5;241m| ...[0m
+[38;5;241m| ?? app/mock/[0m
+[38;5;241m| ?? app/src/board/[0m
+[38;5;247mAll 57 tests passed; lint reported issues in three source files, and several app files are modified or untracked.[0m
+[38;5;78m●[0m [1mTASK RESULT[0m
+[38;5;247mThe Scout board from `app/mock/board.html` is now typed React components, and Self-scout uses the same board. Tests, `tsc`, lint and build all pass; the 375 px, keyboard and reduced-motion checks have not been tried in a browser.[0m
+[38;5;247m### Changes[0m
+[38;5;247m- **New files in `app/src/board/`:** `MapTile`, `KnowFirst`, `HabitDetail`, `AreaSplit`, `LeagueCompare`, `Timing`, `AgentFace`, `Board`, `Method`, `model.ts`, `agents.ts`, `board.css`, and tests in `model.test.ts` and `agents.test.ts`. No `innerHTML` and no new dependencies.[0m
+[38;5;247m- **How the board works:**[0m
+[38;5;247m  - Clicking a habit on the map, in the list or in either chart selects it, and every tile follows.[0m
+[38;5;247m  - Effect wording and colours come from `worth()`, `worthShort()` and `worthLong()`. Orange means it helps the opponent, green means it helps the viewer.[0m
+[38;5;247m  - Each "Know these first" row and the habit detail show the confidence badge and text plus the sample size ("12 of 40 rounds"). Insight cards use their own confidence; other habits use `claimConfidence()`.[0m
+[38;5;247m  - Chart columns are capped at 96 px wide, so views with 3 habits or fewer don't stretch.[0m
+[38;5;247m- **Agent art:** `agents.ts` fetches valorant-api.com once and is the only place that knows the URL. If the request or an image fails, agent initials show instead.[0m
+[38;5;247m- **`App.tsx`:** keeps the circuit and region filters, the opponent list without our teams, the featured landing view, URL hash state, agent and ability filters, and loading, error and empty states. The header is now Scout / Self-scout / Method; the Method view shows today's calibration content.[0m
+[38;5;247m- **Light theme only:**[0m
+[38;5;247m  - The theme toggle is gone from the header, but `ThemeToggle.tsx` and `theme.ts` are still there.[0m
+[38;5;247m  - `index.css` has lost its dark-theme blocks.[0m
+[38;5;247m  - `index.html` no longer runs the theme script, and it now loads the Sofia Sans fonts and has a new title.[0m
+[38;5;247m- `main.tsx`, `data.ts` and `app/mock/` are unchanged.[0m
+[38;5;247m### Verification[0m
+[38;5;247m- In `app/`: `npm test` passed (6 files, 57 tests); `npx tsc -b --noEmit` exited 0; `npm run lint` exited 0 with 10 warnings; `npm run build` succeeded.[0m
+[38;5;247m- Three warnings are in `App.tsx` and come from code carried over as-is (the `useAsync` helper and the region-reset effect). The other seven are in `Calibration.tsx` and `MapBoard.tsx`, which I didn't touch.[0m
+[38;5;247m### Notes[0m
+[38;5;247m- **Not checked in a browser:** I had no browser and didn't open the real data. The CSS is written for no horizontal scroll at 375 px, a focus ring on every control (all are native buttons or selects), and reduced motion. A manual check is still needed.[0m
+[38;5;247m- **Choices I made:**[0m
+[38;5;247m  - Habits from the insight cards are always shown on the map. The mockup's thresholds (at least 8 rounds, z above 1.5, at most 8 extra habits) apply only to the other habits.[0m
+[38;5;247m  - The area split follows the agent and ability filters.[0m
+[38;5;247m- **Bugs noticed but not fixed:**[0m
+[38;5;247m  - `src/App.tsx:16-22`: `useAsync` keeps the previous team's data while the next one loads. I worked around it by checking `team_id` and the league map before showing anything.[0m
+[38;5;247m  - The detail tile draws one dot per round played, so a habit with hundreds of rounds would make a very tall strip.[0m
+[38;5;247m- **Left for Task 2:** `MapBoard.tsx` and `ThemeToggle.tsx` (plus its CSS) are now unused.[0m
+[38;5;247m# FILES[0m
+[38;5;247mCreated src/board/model.ts[0m
+[38;5;247mCreated src/board/agents.ts[0m
+[38;5;247mCreated src/board/AgentFace.tsx[0m
+[38;5;247mCreated src/board/MapTile.tsx[0m
+[38;5;247mCreated src/board/KnowFirst.tsx[0m
+[38;5;247mCreated src/board/HabitDetail.tsx[0m
+[38;5;247mCreated src/board/AreaSplit.tsx[0m
+[38;5;247mCreated src/board/LeagueCompare.tsx[0m
+[38;5;247mCreated src/board/Timing.tsx[0m
+[38;5;247mCreated src/board/Board.tsx[0m
+[38;5;247mCreated src/board/Method.tsx[0m
+[38;5;247mCreated src/board/board.css[0m
+[38;5;247mUpdated src/App.tsx[0m
+[38;5;247mCreated app/src/board/model.test.ts[0m
+[38;5;247mCreated app/src/board/agents.test.ts[0m

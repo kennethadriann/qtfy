@@ -98,6 +98,12 @@ describe("worth (parity with export/insights.py worth())", () => {
     expect(worth(0.03, 0.02).effect).toBe("none");            // CI crosses zero
     expect(worth(null, null).effect).toBe("unknown");
   });
+  it("never prices a set-up, and its confidence is the habit's alone", () => {
+    const w = worth(0.05, 0.001, 0.9);
+    expect(w).toEqual({ effect: "setup", size: null, per_rounds: null });
+    expect(worthShort(w, "them")).toBe("Set before the round");
+    expect(claimConfidence("solid", w, null, 0)).toBe("solid");
+  });
   it("sizes and converts to rounds", () => {
     expect(worth(0.02, 0.005)).toEqual({ effect: "helps", size: "slightly", per_rounds: 50 });
     expect(worth(-0.04, 0.01)).toEqual({ effect: "hurts", size: "clearly", per_rounds: 25 });

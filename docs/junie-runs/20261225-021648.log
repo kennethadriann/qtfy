@@ -1,0 +1,138 @@
+Junie 26.12.2 (4327.12) (pid=34830): log file: ~/.junie/logs/log-2026-12-25_021649-pid-34830.log
+Authenticated successfully
+[38;5;78m●[0m [1mvercel requires authorization[0m
+[38;5;247mMCP server 'vercel' requires authorization: state: PENDING_ACTION[0m
+[38;5;247mI'm narrowing the review to the code files, since the diff is mostly data files, so I can focus on the changes that matter.[0m
+[38;5;247m! Running: [39;1mgit diff --stat HEAD -- models export analysis app/src app/vite.config.ts app/index.html Makefile tests | tail -40; wc -l models/70_forecast.sql models/80_match_plan.sql export/local.py analysis/key_moments.py app/src/brief/* app/src/board/*.ts app/src/board/*.tsx app/src/data.ts[0m
+[38;5;78m●[0m [1mgit diff --stat HEAD -- models export analysis app/src app/vite.config.ts app/index.html Makefile tests | tail -40; wc -l models/70_forecast.sql models/80_match_plan.sql export/local.py analysis/key_moments.py app/src/brief/* app/src/board/*.ts app/src/board/*.tsx app/src/data.ts[0m
+[38;5;241m| Makefile                    |   6 +-[0m
+[38;5;241m| ...[0m
+[38;5;241m| 229 app/src/data.ts[0m
+[38;5;241m| 2460 total[0m
+[38;5;247mThe diff summary and line counts for the selected project files were retrieved.[0m
+[38;5;247m! Running: [39;1mgit diff HEAD -- models/60_mart_utility.sql models/40_zones.sql[0m
+[38;5;78m●[0m [1mOpened file[0m
+[38;5;247mmodels/80_match_plan.sql[0m
+[38;5;247mThe SQL file was opened; no changes or execution results were reported.[0m
+[38;5;78m●[0m [1mOpened file[0m
+[38;5;247mmodels/70_forecast.sql[0m
+[38;5;247mThe forecast SQL file was opened.[0m
+[38;5;78m●[0m [1mgit diff HEAD -- models/60_mart_utility.sql models/40_zones.sql[0m
+[38;5;241m| diff --git a/models/40_zones.sql b/models/40_zones.sql[0m
+[38;5;241m| ...[0m
+[38;5;241m| GROUP BY is_rollup;[0m
+[38;5;241m| -- Team circuit + home region: majority of rounds, ignoring international events for region.[0m
+[38;5;247mThe diff updates site-zone assignment and utility usage, pricing, forecasting, and confidence calculations; the command completed without errors.[0m
+[38;5;247mI've reviewed the forecast, trap-area, plant-area, and lineup models and flagged a few edge cases, such as near-simultaneous game starts and possible NULL start times, but nothing I'd call a clear bug yet. Next I'm checking the run-length logic and tie-breaking, then I'll look at the utility mart diff and the zones models.[0m
+[38;5;78m●[0m [1mOpened file[0m
+[38;5;247m/var/folders/jg/tlcw5_4x47d1x_4k_f7s5y300000gn/T/junie-session-261225-021653-onhy/.output.txt[0m
+[38;5;247mThe output file was opened, and it showed the command completed successfully.[0m
+[38;5;78m●[0m [1mFound "in_scope|started_at|CREATE OR REPLACE TABLE (dim_games|fct_team_rounds|fct_ability_casts|fct_team_round_agents|fct_cast_impact|ref_ability_agent)" in models[0m
+[38;5;247mmodels/10_dim.sql [1—5][0m
+[38;5;247mmodels/10_dim.sql [9—13][0m
+[38;5;247mmodels/10_dim.sql [33—37][0m
+[38;5;247mmodels/10_dim.sql [40—44][0m
+[38;5;247mmodels/20_fct.sql [8—12][0m
+[38;5;247m...[0m
+[38;5;247m13 files more[0m
+[38;5;247m! Running: [39;1mgit diff HEAD -- export/run.py export/insights.py app/vite.config.ts Makefile app/index.html; cat export/local.py analysis/key_moments.py[0m
+[38;5;78m●[0m [1mgit diff HEAD -- export/run.py export/insights.py app/vite.config.ts Makefile app/index.html; cat export/local.py analysis/key_moments.py[0m
+[38;5;241m| diff --git a/Makefile b/Makefile[0m
+[38;5;241m| ...[0m
+[38;5;241m| f"~{mmss(r['into_map'])} into the map: {r['us0']}v{r['th0']} -> {r['us1']}v{r['th1']}, round chance "[0m
+[38;5;241m| f"{r['before']:.0%} -> {r['after']:.0%}, map swing {r['importance']:.0%}, {'won' if r['won'] else 'lost'}")[0m
+[38;5;247mThe diff adds a local-only export and expands public insights and scorecards; the command completed successfully, with no tests or runtime validation shown.[0m
+[38;5;247mI removed the in-scope map filter from fct_round_ability and confirmed that fct_team_rounds still enforces scope, so the join is safe. I'm now checking the forecast script next, to see whether its prior-window cells might include later games and leak selection.[0m
+[38;5;78m●[0m [1mOpened file[0m
+[38;5;247m/var/folders/jg/tlcw5_4x47d1x_4k_f7s5y300000gn/T/junie-session-261225-021653-onhy/.output.txt [10 - 130][0m
+[38;5;247mThe export and app configuration diff was opened for review; the displayed portion includes changes to setup classification logic.[0m
+[38;5;78m●[0m [1mOpened file[0m
+[38;5;247m/var/folders/jg/tlcw5_4x47d1x_4k_f7s5y300000gn/T/junie-session-261225-021653-onhy/.output.txt [120 - 240][0m
+[38;5;247mThe displayed output shows changes adding a “setup” effect category and new usage-related fields.[0m
+[38;5;78m●[0m [1mOpened file[0m
+[38;5;247m/var/folders/jg/tlcw5_4x47d1x_4k_f7s5y300000gn/T/junie-session-261225-021653-onhy/.output.txt [230 - 350][0m
+[38;5;247mA file was opened and a portion of its contents was displayed.[0m
+[38;5;247mI found that the Vite middleware path check is safe, and that the usage_shrunk removal from CELL_FIELDS needs a check for other dependencies. I also found a possible licensing problem: the per-match lineup data may be finer than the shipped rule allows, so I'm going to check the forbidden-field list and licence wording in the README and METHODOLOGY, then the featured-insights cap of three cards.[0m
+[38;5;78m●[0m [1mOpened file[0m
+[38;5;247m/var/folders/jg/tlcw5_4x47d1x_4k_f7s5y300000gn/T/junie-session-261225-021653-onhy/.output.txt [340 - 460][0m
+[38;5;247mA file was opened and a section of its contents was displayed.[0m
+[38;5;78m●[0m [1mOpened file[0m
+[38;5;247manalysis/key_moments.py[0m
+[38;5;247mThe key-moments script was opened for inspection.[0m
+[38;5;247m! Running: [39;1mgit diff HEAD -- app/src/data.ts; cat app/src/brief/Brief.tsx app/src/brief/model.ts[0m
+[38;5;78m●[0m [1mgit diff HEAD -- app/src/data.ts; cat app/src/brief/Brief.tsx app/src/brief/model.ts[0m
+[38;5;241m| diff --git a/app/src/data.ts b/app/src/data.ts[0m
+[38;5;241m| ...[0m
+[38;5;241m| return live.map((b) => ({ bin: b.bin, x: clamp(b.said), y: clamp(b.happened), r: 0.012 + 0.028 * Math.sqrt(b.n / max), n: b.n }));[0m
+[38;5;241m| }[0m
+[38;5;247mThe data models and loaders were updated, and a sealed-match scouting brief with progressive reveal and score tracking was implemented; the command completed successfully.[0m
+[38;5;247mI found two candidate problems in the export scripts: one may publish a single game's lineup and last-played month to the public team JSON, and another may raise a KeyError when certain keys are missing. I'm now going to check the app's data file, the brief, and the board to confirm them.[0m
+[38;5;78m●[0m [1mOpened file[0m
+[38;5;247mapp/src/brief/Brief.tsx[0m
+[38;5;247mThe Brief.tsx file was opened for review; no changes were made.[0m
+[38;5;78m●[0m [1mOpened file[0m
+[38;5;247mapp/src/brief/model.ts[0m
+[38;5;247mThe brief model file was opened for review.[0m
+[38;5;78m●[0m [1mFound "export (async )?function|fetch\(|local" in app/src/data.ts[0m
+[38;5;247mapp/src/data.ts [87—91][0m
+[38;5;247mapp/src/data.ts [132—136][0m
+[38;5;247mapp/src/data.ts [134—138][0m
+[38;5;247mapp/src/data.ts [136—140][0m
+[38;5;247mapp/src/data.ts [137—141][0m
+[38;5;247m...[0m
+[38;5;247m8 files more[0m
+[38;5;247mI found that the call list may leak outcomes, since a cell first used in the target game could have a prior count of zero and still be selected, and the "earlier games" header may understate history when lineups change. I'm now going to check the data loaders and board components, then inspect a public team file for any per-match fields like last played, lineup, or streak.[0m
+[38;5;247m! Running: [39;1mcd app/public/data && .venv/bin/python -c 1 2>/dev/null; ../../../.venv/bin/python -c "[0m
+[1mimport json;d=json.load(open('teams/1079.json'));m=next(iter(d['maps'].values()));print({k:m[k] for k in ('form','traps','plants') if k in m})"; ../../../.venv/bin/python -c "import json;print(json.dumps(json.load(open('scorecard.json')))[:600])"; ls; git -C ../../.. check-ignore -v build/local/x || true[0m
+[38;5;78m●[0m [1mcd app/public/data && .venv/bin/python -c 1 2>/dev/null; ../../../.venv/bin/python -c "[0m
+[1mimport json;d=json.load(open('teams/1079.json'));m=next(iter(d['maps'].values()));print({k:m[k] for k in ('form','traps','plants') if k in m})"; ../../../.venv/bin/python -c "import json;print(json.dumps(json.load(open('scorecard.json')))[:600])"; ls; git -C ../../.. check-ignore -v build/local/x || true[0m
+[38;5;241m| {'form': {'last_played': '2025-08', 'lineup': ['fade', 'omen', 'raze', 'viper', 'vyse'], 'streak': 9, 'games': 14, 'dropped': ['breach', 'neon', 'tejo', 'yoru']}, 'traps': [{'area': 'A', 'games': 5, 'rounds': 52, 'rounds_with_trap': 18, 'rate': 0.3462, 'league_rate': 0.2694}, {'area': 'B', 'games': 5, 'rounds': 52, 'rounds_with_trap': 31, 'rate': 0.5962, 'league_rate': 0.5921}, {'area': 'C', 'games': 5, 'rounds': 52, 'rounds_with_trap': 34, 'rate': 0.6538, 'league_rate': 0.5804}], 'plants': [{'area': 'A', 'plants': 13}, {'area': 'B', 'plants': 4}, {'area': 'C', 'plants': 11}]}[0m
+[38;5;241m| ...[0m
+[38;5;241m| winprob_metrics.json[0m
+[38;5;241m| .gitignore:9:build/	build/local/x[0m
+[38;5;247mThe data checks completed successfully, and the local build path is ignored by Git.[0m
+[38;5;78m●[0m [1mFound "(?i)licen[cs]e.*(match|round|granular|aggregate)|per-match|single.match" [0m
+[38;5;247mREADME.md [31—35][0m
+[38;5;247mREADME.md [40—44][0m
+[38;5;247mdocs/AI_WORKFLOW_LOG.md [5—9][0m
+[38;5;247mdocs/AI_WORKFLOW_LOG.md [73—77][0m
+[38;5;247mdocs/AI_WORKFLOW_LOG.md [103—107][0m
+[38;5;247m...[0m
+[38;5;247m6 files more[0m
+[38;5;78m●[0m [1mOpened file[0m
+[38;5;247mapp/src/board/model.ts[0m
+[38;5;247mThe board model file was opened.[0m
+[38;5;78m●[0m [1mOpened file[0m
+[38;5;247mapp/src/board/plan.ts[0m
+[38;5;247mThe match-plan module was opened.[0m
+[38;5;247mI confirmed the board plan logic looks sound and found that the public team data ships exact last-game lineups and monthly timestamps, which may conflict with the licence rule against that granularity. I'm now checking the trap footnote's claim about leaving a trapped site against the methodology document.[0m
+[38;5;78m●[0m [1mFound "(?i)trap|lean|line-up|same five|habit_label|threshold|0\.20" in docs[0m
+[38;5;247mdocs/METHODOLOGY.md [66—71][0m
+[38;5;247mdocs/METHODOLOGY.md [80—84][0m
+[38;5;247mdocs/METHODOLOGY.md [91—103][0m
+[38;5;247m! Running: [39;1mcd ~/proj/qtfy && .venv/bin/python -m pytest -q tests/test_export.py tests/test_forecast.py tests/test_backtests.py 2>&1 | tail -5; cd app && npx vitest run 2>&1 | tail -6; npx tsc -b --noEmit 2>&1 | tail -5[0m
+[38;5;78m●[0m [1mcd ~/proj/qtfy && .venv/bin/python -m pytest -q tests/test_export.py tests/test_forecast.py tests/test_backtests.py 2>&1 | tail -5; cd app && npx vitest run 2>&1 | tail -6; npx tsc -b --noEmit 2>&1 | tail -5[0m
+[38;5;241m| .................................................                        [100%][0m
+[38;5;241m| ...[0m
+[38;5;241m| Start at  02:21:02[0m
+[38;5;241m| Duration  766ms (import 38%, transform 31%, tests 25%, worker 6%)[0m
+[38;5;247mAll 49 Python tests and 66 frontend tests passed, and the TypeScript check completed successfully.[0m
+[38;5;78m●[0m [1mA review comment was posted noting that the brief’s wording overstates the number of prior map games represented and suggesting more accurate phrasing.[0m
+[38;5;78m●[0m [1mA critical review comment was posted flagging potential future-use leakage in the public scorecard and suggesting a past-use filter.[0m
+[38;5;78m●[0m [1mA review comment was posted identifying a potential `KeyError` when trap or plant data lacks a matching lineup, and suggesting a fallback.[0m
+[38;5;78m●[0m [1mA critical review comment was posted flagging that public team data includes a single-match lineup and date, and asking whether to move these fields to local-only data or remove them.[0m
+[38;5;78m●[0m [1mTASK RESULT[0m
+[38;5;247m**Verdict**: Needs human judgement. The public team JSON now ships one game's exact line-up and its month, and someone has to decide whether the data licence allows that before this merges. The scorecard leak should also be fixed.[0m
+[38;5;247m**Goal**: Adds sealed pre-match briefs built only from earlier games, a public scorecard, a match plan (traps and plants per site, current line-up) and set-up-aware utility usage. The SQL, export and React/Vite app change together.[0m
+[38;5;247m**Quality**: The forecast windows are strictly prior: a `RANGE … 1 SECOND PRECEDING` window plus a strict ASOF join, with the team's own history subtracted from the league numbers. Briefs and rounds to watch are served only by the dev server (`apply: 'serve'`, a whitelist of file names, `import.meta.env.DEV`), and `build/` is gitignored. Results are not in the DOM before Reveal: `sealBrief` strips the score and outcomes. The weak spots are what gets merged into the public team JSON and which rows the calibration bins include.[0m
+[38;5;247m**Issues**:[0m
+[38;5;247m1. `models/80_match_plan.sql:75`, merged in `export/run.py`: `form.lineup` is the agent comp of a single game and `form.last_played` is its month. Both are already in `app/public/data/teams/*.json`. Critical because the README rule ("only team-level aggregates") and the export spec forbid per-match data and timestamps in shipped data, and `_assert_no_forbidden` does not catch it.[0m
+[38;5;247m2. `export/run.py:120`, via `models/70_forecast.sql:27`: the scorecard bins only include habits a team used in some game, later games included, so the published calibration chart is not strictly out of sample. Critical because it publishes a biased accuracy claim; the low bin shows said 3.35% against happened 3.96%. Suggested fix: add `prior_games_used > 0`.[0m
+[38;5;247m3. `export/run.py:102`: `KeyError` in `match_plan` when a team and map has trap or plant rows but no `mart_lineup` row (games with no agent data). This would stop the whole export.[0m
+[38;5;247m4. `app/src/brief/Brief.tsx:110`: "Written from N earlier games on this map. Nothing from this match." N is actually the largest number of earlier games in which a call's agent was fielded, not the number of earlier games on the map.[0m
+[38;5;247m**Validation**:[0m
+[38;5;247m- `.venv/bin/python -m pytest -q tests/test_export.py tests/test_forecast.py tests/test_backtests.py`: 49 passed.[0m
+[38;5;247m- `cd app && npx vitest run`: 66 passed.[0m
+[38;5;247m- `cd app && npx tsc -b --noEmit`: clean.[0m
+[38;5;247m- No diagnostic tests were written. Issues 1 and 2 were confirmed by reading the SQL and the committed `app/public/data` JSON. Issue 3 comes from reading the code and was not reproduced.[0m
+[38;5;247m- Not checked: the real database and `build/local` output (licence rules), and the board TSX components beyond `plan.ts` and `model.ts`.[0m

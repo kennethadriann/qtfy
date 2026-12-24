@@ -1,16 +1,44 @@
-# QTFY — every team has a tell
+# QTFY: every team has a tell
 
-Opponent scouting for VALORANT that measures whether a team's utility actually wins rounds, and says so in plain language with the sample size attached.
+VALORANT scouting that grades its own homework. QTFY finds what an opponent does more than other teams, says it in plain language with the sample size attached, and shows how often its past calls came true.
 
-Built for the Cloud9 x JetBrains "Sky's The Limit" Hackathon 2026 (Category 1).
+Built for the Cloud9 x JetBrains "Sky's The Limit" Hackathon 2026, Category 1.
 
-## Setup
+## What a coach gets
+- **Scout:** a team's strongest habits on a map, traps included, each with a confidence label and the number of rounds behind it.
+- **Sealed brief:** pick a past Cloud9 match and read the brief QTFY would have written from earlier games only. Press Reveal and each call turns right or wrong.
+- **Match plan:** where their traps go against where we like to plant, who they play now, and which agents to stop preparing for.
+- **Self-scout:** the same board pointed at Cloud9, so you see what opponents can read.
+
+## Does it work?
+Tested on 1,993 past team-games, using only games played before each one:
+
+| Label | Calls tested | Beat a generic scouting report |
+|---|---|---|
+| Sure | 1,125 | 74% |
+| Fairly sure | 6,041 | 59% |
+
+When QTFY said 64%, it happened 65% of the time. The rules, limits and the things that did **not** work are in [docs/METHODOLOGY.md](docs/METHODOLOGY.md).
+
+## Run it
 ```bash
-make setup   # venv + deps
-make data    # sparse-checkout of the GRID starter data into ../stl-hackathon-2026-grid-starter (override with STL_DATA_DIR)
-make build   # feeds -> build/stage/*.parquet -> build/qtfy.duckdb (all gitignored)
-make export  # aggregate-only JSON -> app/data/
+make setup            # Python environment
+cd app && npm install # app packages
+make app              # opens on http://localhost:5173 using the aggregates in this repo
+```
+To rebuild from the source data:
+```bash
+make data             # GRID starter data, cloned next to this repo (override with STL_DATA_DIR)
+make all              # feeds -> DuckDB -> win probability -> marts -> aggregate JSON
+make local            # per-match views for the local demo only (build/local, never committed)
+make test
 ```
 
-## Data license
-The GRID data is **not** in this repo and must be fetched from the starter repo. Only aggregate results are committed or deployed. See `docs/HANDOFF.md` §4.
+## How it is built
+GRID feeds → DuckDB (`models/*.sql`, every metric defined once) → aggregate JSON (`export/`) → React app (`app/`).
+Claude Code and JetBrains Junie worked as a pair; see [docs/JETBRAINS_TOOLING.md](docs/JETBRAINS_TOOLING.md) and [docs/AI_WORKFLOW_LOG.md](docs/AI_WORKFLOW_LOG.md).
+
+## Data licence
+GRID data is not in this repo and must be fetched from the starter repo. Only team-level aggregates are committed. Single-match results and round times are finer than that, so they are written to a git-ignored folder and served only by the local dev server. `make check-license` checks that no data files are tracked.
+
+VALORANT is a trademark of Riot Games. This project is not endorsed by Riot Games.

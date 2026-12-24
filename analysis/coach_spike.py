@@ -57,7 +57,7 @@ FROM fct_events e JOIN rr USING (game_id, round_num) JOIN dim_callouts k ON k.ma
 WHERE e.type = 'player-completed-plantBomb' AND e.actor_x IS NOT NULL GROUP BY ALL;
 
 -- distinct position snapshot times per round (for checkpoint ASOF joins)
-CREATE OR REPLACE TEMP TABLE snaps AS SELECT DISTINCT game_id, round_num, occurred_at, event_id FROM raw_positions;
+CREATE OR REPLACE TEMP TABLE snaps AS SELECT game_id, round_num, occurred_at, max(event_id) AS event_id FROM raw_positions GROUP BY ALL;
 """
 
 

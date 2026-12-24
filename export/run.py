@@ -26,11 +26,12 @@ DEFAULT_OUT = ROOT / "app" / "public" / "data"
 
 MIN_CELL_ROUNDS_PLAYED = 8
 MIN_CELL_ROUNDS_WITH_CAST = 5
+FEATURED_MIN_ROUNDS = 200  # the landing view should rest on a well-sampled map
 SIDES = ("attacker", "defender")
 
 CELL_FIELDS = [
-    "ability", "agent", "zone", "rounds_played", "rounds_with_cast", "casts", "median_cast_s",
-    "usage_rate", "usage_shrunk", "league_usage_rate", "usage_z",
+    "ability", "agent", "zone", "rounds_played", "rounds_with_cast", "casts", "setup_share", "median_cast_s",
+    "usage_rate", "forecast", "league_usage_rate", "usage_z", "agent_recent",
     "league_impact", "league_impact_se", "league_rounds_with_cast",
     "impact", "impact_ci_lo", "impact_ci_hi", "win_rate_with", "win_rate_without",
     "usage_confidence", "usage_edge_confidence", "league_impact_confidence", "impact_confidence",
@@ -38,8 +39,8 @@ CELL_FIELDS = [
 # Team files are columnar ({"cols": [...], "rows": [[...]]}) and omit league_* fields, which live
 # once in league.json, so the app ships ~4x less JSON.
 TEAM_CELL_FIELDS = [
-    "ability", "agent", "zone", "rounds_played", "rounds_with_cast", "casts", "median_cast_s",
-    "usage_rate", "league_usage_rate", "usage_z",
+    "ability", "agent", "zone", "rounds_played", "rounds_with_cast", "casts", "setup_share", "median_cast_s",
+    "usage_rate", "forecast", "league_usage_rate", "usage_z", "agent_recent",
     "impact", "impact_ci_lo", "impact_ci_hi", "win_rate_with", "win_rate_without",
     "usage_confidence", "usage_edge_confidence", "impact_confidence",
 ]
@@ -89,6 +90,44 @@ def _assert_no_forbidden(obj, where: str) -> None:
             _assert_no_forbidden(v, where)
 
 
+def match_plan(con) -> dict:
+    """(team_id, map) -> agents over the last 3 games, traps and plants per site over the last 5.
+
+    Nothing here may rest on a single game: that would be per-match data (see the licence rule above)."""
+    out: dict = {}
+    for r in _rows(con, "SELECT * FROM mart_lineup"):
+        key = (r.pop("team_id"), r.pop("map"))
+        out[key] = {"form": r, "traps": [], "plants": []}
+    league = {(r["map"], r["area"]): r["rate"] for r in _rows(
+        con, "SELECT map, area, sum(k) / sum(n) AS rate FROM fct_trap_game GROUP BY ALL")}
+    for r in _rows(con, "SELECT * FROM mart_trap_areas WHERE games >= 2 ORDER BY area"):
+        if (r["team_id"], r["map"]) not in out:   # one game only, or no agent data: nothing to ship
+            continue
+        out[(r["team_id"], r["map"])]["traps"].append(
+            {"area": r["area"], "games": r["games"], "rounds": r["rounds"], "rounds_with_trap": r["rounds_with_trap"],
+             "rate": r["trap_rate"], "league_rate": league[(r["map"], r["area"])]})
+    for r in _rows(con, "SELECT * FROM mart_plant_areas ORDER BY area"):
+        if (r["team_id"], r["map"]) in out:
+            out[(r["team_id"], r["map"])]["plants"].append({"area": r["area"], "plants": r["plants"]})
+    return out
+
+
+def scorecard(con) -> dict:
+    """How QTFY's own past briefs did, league-wide. Every brief used earlier games only."""
+    labels = {r.pop("confidence"): r for r in _rows(con, """
+        SELECT confidence, count(*) FILTER (WHERE outcome <> 'not_tested') AS tested,
+               count(*) FILTER (WHERE outcome = 'right') AS right,
+               count(*) FILTER (WHERE outcome = 'not_tested') AS not_tested
+        FROM mart_brief_calls GROUP BY confidence""")}
+    bins = _rows(con, """
+        SELECT least(floor(forecast * 10) / 10, 0.9) AS bin, count(*) AS n,
+               sum(n * forecast) / sum(n) AS said, sum(n * actual) / sum(n) AS happened
+        FROM fct_habit_forecast WHERE n >= 5 AND prior_games >= 2 AND prior_games_used > 0 AND lg_n >= 100
+        GROUP BY 1 ORDER BY 1""")
+    games = con.execute("SELECT count(DISTINCT (team_id, game_id)) FROM mart_brief_calls").fetchone()[0]
+    return {"briefs": games, "labels": labels, "bins": bins}
+
+
 def export(con, out: pathlib.Path, min_team_rounds: int = 100,
            assets_dir: pathlib.Path = ASSETS_MAPS) -> dict:
     out = pathlib.Path(out)
@@ -130,6 +169,8 @@ def export(con, out: pathlib.Path, min_team_rounds: int = 100,
         if r["team_id"] in team_maps:
             team_maps[r.pop("team_id")].append(r)
 
+    plan = match_plan(con)
+
     cells_by_team: dict = {tid: [] for tid in team_ids}
     for r in _rows(con, f"""
         SELECT u.team_id, u.map, u.side, {', '.join('u.' + f for f in CELL_FIELDS)}
@@ -161,17 +202,19 @@ def export(con, out: pathlib.Path, min_team_rounds: int = 100,
                      for s in SIDES}
             insights = {s: {who: top_insights(mcells, name, mp, s, who=who) for who in ("them", "self")}
                         for s in SIDES}
-            # featured landing view: main-VCT opponent whose best card has a real league-wide effect
+            # featured landing view: main-VCT opponent with three cards, led by a set-up or a real league-wide effect
             if name not in OWN and t.get("circuit") == "VCT":
                 for sd in SIDES:
                     cards = insights[sd]["them"]
-                    if cards and cards[0]["worth"]["effect"] in ("helps", "hurts"):
+                    if cards and cards[0]["worth"]["effect"] in ("helps", "hurts", "setup") and len(cards) == 3 \
+                            and tm["rounds"] >= FEATURED_MIN_ROUNDS:
                         sc = score({**next(c for c in mcells if c["side"] == sd and c["ability"] == cards[0]["ability"]
                                            and c["zone"] == cards[0]["zone"])})
                         if sc > featured_score:
                             featured, featured_score = {"team_id": tid, "map": mp, "side": sd}, sc
             maps_out[mp] = {"rounds": tm["rounds"], "attack_rounds": tm["attack_rounds"],
-                            "defense_rounds": tm["defense_rounds"], "sides": sides, "insights": insights}
+                            "defense_rounds": tm["defense_rounds"], "sides": sides, "insights": insights,
+                            **plan.get((tid, mp), {})}
         doc = {"team_id": tid, "team_name": name, "maps": maps_out}
         _assert_no_forbidden(doc, f"teams/{tid}.json")
         written.append(_write_json(teams_dir / f"{tid}.json", doc))
@@ -207,6 +250,10 @@ def export(con, out: pathlib.Path, min_team_rounds: int = 100,
         (out / "league.json").unlink()
     for mp, sides in league.items():
         written.append(_write_json(out / "league" / f"{mp}.json", sides))
+
+    card = scorecard(con)
+    _assert_no_forbidden(card, "scorecard.json")
+    written.append(_write_json(out / "scorecard.json", card))
 
     src_index = assets_dir / "maps_index.json"
     if src_index.exists():

@@ -1,6 +1,6 @@
 PY := .venv/bin/python
 
-.PHONY: setup data build winprob marts all export test app app-test check-license
+.PHONY: local setup data build winprob marts all export test app app-test check-license
 
 setup:
 	python3 -m venv .venv && .venv/bin/pip install -r requirements.txt
@@ -28,6 +28,10 @@ all: build winprob marts export
 
 export:
 	$(PY) -m export.run
+
+# Per-match and per-round views for the local demo only. Output stays in build/ (gitignored).
+local:
+	$(PY) -m export.local
 
 test:
 	$(PY) -m pytest -q

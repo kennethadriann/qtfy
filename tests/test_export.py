@@ -10,7 +10,7 @@ import duckdb
 import pytest
 
 from export import run
-from export.insights import CONF, frequency_word, label, pct, pp, score, top_insights, usage_insight, when, worth
+from export.insights import frequency_word, label, pct, pp, score, top_insights, usage_insight, when, worth
 
 FORBIDDEN = {"event_id", "game_id", "round_num", "series_id", "player_id", "occurred_at"}
 
@@ -87,7 +87,7 @@ def test_card_habit_matters_action_with_real_effect():
                               "33 rounds they use it).")
     assert ins["action"] == ("Expect Dark Cover from A Main, about 15 s into the round, and plan how you'll deny it."
                              .replace(", about", " about"))
-    assert ins["confidence"] == "solid" and ins["badge"] == "🟢"
+    assert ins["confidence"] == "solid"
     assert "pp" not in ins["habit"] + ins["matters"] + ins["action"]
 
 
@@ -104,7 +104,7 @@ def test_never_expect_below_half_of_rounds():
 def test_no_real_effect_says_so():
     ins = usage_insight(cell(usage_rate=0.4, league_impact=0.004, league_impact_se=0.003), "T")
     assert ins["matters"] == "League-wide, this makes no real difference to who wins the round."
-    assert ins["action"] == "Good to know, but don't over-prepare for Dark Cover from A Main."
+    assert ins["action"] == "It doesn't swing rounds by itself. Use it to read where Omen is."
     assert ins["worth"]["effect"] == "none"
 
 
@@ -179,8 +179,8 @@ MART_COLS = [
     ("team_id", "VARCHAR"), ("team_name", "VARCHAR"), ("map", "VARCHAR"), ("side", "VARCHAR"),
     ("ability", "VARCHAR"), ("agent", "VARCHAR"), ("zone", "VARCHAR"),
     ("rounds_played", "BIGINT"), ("rounds_with_cast", "BIGINT"), ("casts", "HUGEINT"),
-    ("median_cast_s", "DOUBLE"),
-    ("usage_rate", "DOUBLE"), ("usage_shrunk", "DOUBLE"), ("league_usage_rate", "DOUBLE"),
+    ("setup_share", "DOUBLE"), ("median_cast_s", "DOUBLE"),
+    ("usage_rate", "DOUBLE"), ("forecast", "DOUBLE"), ("agent_recent", "BOOLEAN"), ("league_usage_rate", "DOUBLE"),
     ("usage_z", "DOUBLE"), ("league_impact", "DOUBLE"), ("league_impact_se", "DOUBLE"),
     ("league_rounds_with_cast", "BIGINT"), ("raw_impact", "DOUBLE"), ("raw_se", "DOUBLE"),
     ("impact", "DOUBLE"), ("impact_se", "DOUBLE"), ("shrink_weight", "DOUBLE"),
@@ -218,13 +218,24 @@ def build_synthetic(con) -> None:
             rows.append((f"s{g // 2}", f"g{g}", r, b, sb, not won, mp))
     con.executemany("INSERT INTO fct_team_rounds VALUES (?, ?, ?, ?, ?, ?, ?)", rows)
 
+    con.execute("CREATE TABLE mart_lineup AS SELECT 't1' AS team_id, 'ascent' AS map, [{'agent': 'omen', 'games': 3}] AS lineup, "
+                "3 AS recent_games, true AS settled, 2025 AS season, false AS stale, ['breach'] AS dropped")
+    con.execute("CREATE TABLE fct_trap_game AS SELECT 'ascent' AS map, 'A' AS area, 40 AS n, 10 AS k")
+    con.execute("CREATE TABLE mart_trap_areas AS SELECT 't1' AS team_id, 'ascent' AS map, 'A' AS area, 20 AS rounds, "
+                "12 AS rounds_with_trap, 0.6 AS trap_rate, 2 AS games")
+    con.execute("CREATE TABLE mart_plant_areas AS SELECT 't1' AS team_id, 'ascent' AS map, 'A' AS area, 9 AS plants "
+                "UNION ALL SELECT 't2', 'bind', 'B', 1")   # no line-up row: must be skipped, not crash
+    con.execute("CREATE TABLE mart_brief_calls AS SELECT * FROM (VALUES ('t1','g0','solid','right'), "
+                "('t1','g0','maybe','wrong'), ('t1','g1','solid','not_tested')) t(team_id, game_id, confidence, outcome)")
+    con.execute("CREATE TABLE fct_habit_forecast AS SELECT 0.42 AS forecast, 0.5 AS actual, 12 AS n, "
+                "3 AS prior_games, 2 AS prior_games_used, 200 AS lg_n")
     con.execute("CREATE TABLE mart_utility_impact (" + ", ".join(f"{c} {t}" for c, t in MART_COLS) + ")")
     names = [c for c, _ in MART_COLS]
 
     def m(**kw):
         d = dict(team_id="t1", team_name="Alpha", map="ascent", side="attacker", ability="dark-cover",
                  agent="omen", zone="A Main", rounds_played=36, rounds_with_cast=18, casts=22, median_cast_s=12.0,
-                 usage_rate=0.5, usage_shrunk=0.4512345, league_usage_rate=0.2, usage_z=4.123456789,
+                 usage_rate=0.5, forecast=0.4512345, agent_recent=True, setup_share=0.0, league_usage_rate=0.2, usage_z=4.123456789,
                  league_impact=0.0141234, league_impact_se=0.004, league_rounds_with_cast=320,
                  raw_impact=0.02, raw_se=0.01, impact=0.015, impact_se=0.008, shrink_weight=0.3,
                  impact_ci_lo=-0.001, impact_ci_hi=0.031, win_rate_with=0.6, win_rate_without=0.5,
@@ -393,7 +404,7 @@ def test_movement_ability_never_implies_a_destination():
     ins = usage_insight(c, "Paper Rex")
     assert ins["habit"] == ("Paper Rex Omen sometimes starts Shrouded Step from A Lobby: 9 of the 36 attack rounds "
                             "they played Omen (25%), vs 7% for other Omen players. Where they end up is not in the data.")
-    assert ins["action"] == "Good to know, but don't over-prepare for Omen leaving A Lobby."
+    assert ins["action"] == "It doesn't swing rounds by itself. Use it to read where Omen is."
     assert ins["evidence"]["movement"] is True and ins["evidence"]["median_cast_s"] == 1.6
 
 
@@ -405,3 +416,32 @@ def test_timing_phrase_and_missing_timing():
 
 def test_kayo_slug_label():
     assert label("kay/o") == "KAY/O"
+
+
+# ---------------------------------------------------------------- set-ups, plan, scorecard
+
+def test_setup_is_never_priced_and_confidence_is_the_habit_only():
+    c = cell(ability="trapwire", agent="cypher", side="defender", setup_share=0.9, median_cast_s=-12.0,
+             league_impact=0.05, league_impact_se=0.001, league_impact_confidence="too_few", forecast=0.6)
+    ins = usage_insight(c, "T")
+    assert ins["worth"]["effect"] == "setup" and ins["confidence"] == "solid"
+    assert ins["matters"] == "This is set before the round starts, so its value can't be measured round by round."
+    assert ins["action"] == "Expect Trapwire from A Main to be in place when the round starts. Plan your attack around it."
+    assert when(-12.0) == "before barriers drop"
+
+
+def test_expect_uses_the_forecast_not_the_raw_rate():
+    c = cell(usage_rate=0.7, forecast=0.45, league_impact=0.03, league_impact_se=0.005)
+    assert usage_insight(c, "T")["action"].startswith("Watch for")
+
+
+def test_export_match_plan_and_scorecard(con, tmp_path):
+    run.export(con, tmp_path, min_team_rounds=100)
+    asc = _load(tmp_path / "teams" / "t1.json")["maps"]["ascent"]
+    assert asc["form"]["dropped"] == ["breach"]
+    assert asc["traps"] == [{"area": "A", "games": 2, "rounds": 20, "rounds_with_trap": 12, "rate": 0.6, "league_rate": 0.25}]
+    assert asc["plants"] == [{"area": "A", "plants": 9}]
+    assert "last_played" not in asc["form"]
+    assert "plants" not in _load(tmp_path / "teams" / "t2.json")["maps"]["bind"]
+    sc = _load(tmp_path / "scorecard.json")
+    assert sc["briefs"] == 2 and sc["labels"]["solid"] == {"tested": 1, "right": 1, "not_tested": 1}

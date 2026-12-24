@@ -96,7 +96,7 @@ Calls are capped at five per side, one per ability, across 1,993 past team-games
 **Impact confidence** is separate: league impact is Sure with ≥ 200 cast-rounds and a 95% interval that excludes 0, Fairly sure with ≥ 50.
 
 ## Match plan (`models/80_match_plan.sql`)
-- **Traps per site:** share of defense rounds, last 5 games, with at least one sentinel trap, camera or turret placed from that site area before barriers drop or in the first 20 s.
+- **Traps per site:** share of defense rounds, last 5 games, with at least one sentinel trap, camera or turret placed from that site area before barriers drop or in the first 20 s. The "other teams" line leaves the team itself out, here and for stacks.
 - **The open site is mostly the map, not the team.** The least-trapped site stayed least trapped in the next game 79% of the time (942 games, chance about 40%). But simply naming the site *every* team leaves lighter scores 81%. So the app shows the league line and says when a gap is normal for the map.
 - **Going away from the traps** (rounds with a plant, ≥ 60% of pre-round set-up utility on one site): attackers won 72.6% planting elsewhere against 69.8% planting into it (18,327 rounds). Better on 10 of 12 maps, level on Split, worse on Breeze. A lean, not proof: teams choose where to go.
 - **Line-up:** agents over the last 3 games on a map, with how many of those games each played. Maps with fewer than 2 games are left out, so no published line-up or trap rate rests on one game. Only the season is published, not a date. Agents not fielded in the last 3 games on a map are listed as dropped, and habits that depend on them are never called.

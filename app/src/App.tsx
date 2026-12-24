@@ -10,6 +10,7 @@ import { openOn, ownTeamName } from "./board/plan";
 import "./board/board.css";
 import { Brief } from "./brief/Brief";
 import { ExampleTiles } from "./example/ExampleTiles";
+import { showExamples } from "./example/example";
 
 const OWN_TEAMS = ["Cloud9", "Cloud9 GC"];
 type View = Who | "method" | "brief";
@@ -69,7 +70,8 @@ export default function App() {
   const [view, setView] = useState<View>(VIEWS.find((v) => v === init.view) ?? "them");
   const [match, setMatch] = useState<number | null>(
     init.match && Number.isInteger(Number(init.match)) ? Number(init.match) : null);
-  const who: Who = view === "self" ? "self" : "them";
+  // Kept while Method or the sealed brief is open, so coming back finds the same team.
+  const [who, setWho] = useState<Who>(init.view === "self" ? "self" : "them");
   const [teamId, setTeamId] = useState<string | null>(init.team ?? null);
   const [circuit, setCircuit] = useState<Circuit | "">(
     init.circuit === "VCT" || init.circuit === "Game Changers" ? init.circuit : "");
@@ -159,7 +161,7 @@ export default function App() {
   };
   const changeView = (v: View) => {
     if (v === view) return;
-    if (v !== "method" && v !== "brief" && (v === "self") !== (who === "self")) setTeamId(null);
+    if ((v === "them" || v === "self") && v !== who) { setTeamId(null); setWho(v); }
     setView(v);
   };
   const evidence = idx ? `${idx.evidence.rounds.toLocaleString()} pro rounds, 2025 to 2026` : undefined;
@@ -251,7 +253,7 @@ export default function App() {
                  ourPlants={ourPlants} watch={watch.data} rounds={teamRounds} />
         )}
 
-      {watch.data === null && teamReady && leagueReady && tm && <ExampleTiles book={book} />}
+      {showExamples(watch.data, rounds.data, teamId) && teamReady && leagueReady && tm && <ExampleTiles book={book} who={who} />}
 
       <footer className="qb-foot">
         <span>{circuitName(teamEntry.circuit)}, {teamEntry.region === "International" ? "international events only" : teamEntry.region}. {teamEntry.rounds.toLocaleString()} rounds for this team.</span>

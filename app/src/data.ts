@@ -77,7 +77,7 @@ export interface TrapArea { area: string; games: number; rounds: number; rounds_
 export interface PlantArea { area: string; plants: number }
 /** How often a site holds 3 or more defenders 10 seconds after barriers drop, and what gives it away. */
 export interface StackSite { area: string; stacked: number; rate: number; league_rate: number; avg: number }
-export interface StackTell { agent: string; ability: string; zone: string; area: string; stacked: number; rounds: number; usual: number }
+export interface StackTell { agent: string; ability: string; zone: string; area: string; stacked: number; rounds: number; usual: number; forecast: number }
 export interface Stacks { rounds: number; games: number; sites: StackSite[]; tells: StackTell[] }
 /** Where they scan from and the way they usually aim. Where it lands and who it shows are not in the data. */
 export interface Scan {

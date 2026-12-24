@@ -52,7 +52,7 @@ We tested calls only on games played after the ones they were learned from.
 - Stack signals came true 59% of the time, against the team's usual 40%. They fade by 30 seconds, and the app says so.
 
 ### How we built it
-GRID event feeds go into DuckDB, where every metric is defined once in SQL. A win-probability model, tested on whole series it never saw (AUC 0.83), measures what each skill is worth. A React app reads small aggregate files. Claude Code owned the data model and the statistics. JetBrains Junie built bounded pieces from written specs and reviewed the code independently.
+GRID event feeds go into DuckDB, where every metric is defined once in SQL. A win-probability model, tested on whole series it never saw (AUC 0.83), measures what each skill is worth. A React app reads small aggregate files. Claude Code owned the data model and the statistics. JetBrains Junie built bounded pieces from written specs and reviewed the code. The fun part: we ran Junie from inside Claude Code. One script lets Claude Code hand Junie a spec, get back the diff and the cost, test it, and log the result.
 
 ### Challenges
 Our first confidence labels were wrong. Habits marked "sure" appeared in 36% of rounds in older games but only 23% in newer ones, so we rebuilt the labels around forecasts tested on later matches. We were also missing most traps, because we only counted utility used after barriers drop.
@@ -76,7 +76,7 @@ Junie, Python, DuckDB, SQL, scikit-learn, TypeScript, React, Vite, GRID data
 Data in the app: 40,530 rounds from 817 pro series, 2025 to 2026. Full detail, limits and failed tests: [METHODOLOGY.md](METHODOLOGY.md).
 
 ## JetBrains tooling (short)
-**Junie CLI** was the build partner: 18 logged runs, $16.46 in total. It wrote the win-probability training module, the export layer with its data-license guard, the scout board, the sealed brief, the match-plan, rounds, combos, stacks and scans tiles, and most of the tests. As an independent reviewer it found real bugs in Claude Code's backtests and four more in the finished branch. Every run has its task, cost and outcome in [AI_WORKFLOW_LOG.md](AI_WORKFLOW_LOG.md).
+**Junie CLI** was the build partner, and Claude Code was the one calling it, through `scripts/junie.sh`: 19 logged runs, $18.92 in total. It wrote the win-probability training module, the export layer with its data-license guard, the scout board, the sealed brief, the match-plan, rounds, combos, stacks and scans tiles, and most of the tests. As an independent reviewer it found real bugs in Claude Code's backtests and four more in the finished branch. Every run has its task, cost and outcome in [AI_WORKFLOW_LOG.md](AI_WORKFLOW_LOG.md).
 
 _Ken: add PyCharm or DataGrip here only if you used them._
 

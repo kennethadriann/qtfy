@@ -196,7 +196,7 @@ describe("team play tiles (synthetic data)", () => {
   const stacks: Stacks = {
     rounds: 100, games: 9,
     sites: [{ area: "C", stacked: 20, rate: 0.2, league_rate: 0.25, avg: 2 }, { area: "A", stacked: 41, rate: 0.41, league_rate: 0.43, avg: 2.31 }],
-    tells: [{ agent: "raze", ability: "paint-shells", zone: "A Main", area: "A", stacked: 16, rounds: 19, usual: 0.38 }],
+    tells: [{ agent: "raze", ability: "paint-shells", zone: "A Main", area: "A", stacked: 16, rounds: 19, usual: 0.38, forecast: 0.7 }],
   };
   const combos: Combo[] = [
     { parts: [["omen", "dark-cover", "A Lobby", 0], ["breach", "flashpoint", "A Main", 2.2]], rounds: 25, of: 76, games: 6, league: 0.1, first: 0.3 },
@@ -237,7 +237,7 @@ describe("team play tiles (synthetic data)", () => {
     expect(t).toContain("Omen Dark Cover A Lobby First");
     expect(t).toContain("Breach Flashpoint A Main 2 seconds later");
     expect(t).toContain("Jett Cloudburst Mid Same moment");
-    expect(t).toContain("KAY/O Flash Drive B Main 1 second later");
+    expect(t).toContain("KAY/O Flash Drive B Main 1 second after the first");
     expect(t.indexOf("Sova")).toBeLessThan(t.indexOf("KAY/O"));
     expect(t).toContain("25 of 76 rounds with these agents (33%). Other teams: 10%.");
     expect(t).toContain("When you see Omen Dark Cover from A Lobby, watch for Breach Flashpoint.");

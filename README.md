@@ -42,7 +42,7 @@ make test
 
 ## How it is built
 GRID feeds → DuckDB (`models/*.sql`, every metric defined once) → aggregate JSON (`export/`) → React app (`app/`).
-Claude Code and JetBrains Junie worked as a pair; see [how they worked together](docs/AI_SHOWCASE.md), [docs/JETBRAINS_TOOLING.md](docs/JETBRAINS_TOOLING.md) and [docs/AI_WORKFLOW_LOG.md](docs/AI_WORKFLOW_LOG.md).
+Claude Code ran JetBrains Junie as a tool: it wrote the specs, called Junie CLI through [`scripts/junie.sh`](scripts/junie.sh), then reviewed and tested what came back. See [how they worked together](docs/AI_SHOWCASE.md), [docs/JETBRAINS_TOOLING.md](docs/JETBRAINS_TOOLING.md) and [docs/AI_WORKFLOW_LOG.md](docs/AI_WORKFLOW_LOG.md).
 
 ## Data license
 The MIT license covers the QTFY source code only. It does not cover the GRID esports data, which its owners license separately under the terms in the starter repo.

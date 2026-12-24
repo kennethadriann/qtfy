@@ -220,11 +220,12 @@ def build_synthetic(con) -> None:
 
     con.execute("CREATE TABLE mart_lineup AS SELECT 't1' AS team_id, 'ascent' AS map, [{'agent': 'omen', 'games': 3}] AS lineup, "
                 "3 AS recent_games, true AS settled, 2025 AS season, false AS stale, ['breach'] AS dropped")
-    con.execute("CREATE TABLE fct_trap_game AS SELECT 'ascent' AS map, 'A' AS area, 40 AS n, 10 AS k")
+    con.execute("CREATE TABLE fct_trap_game AS SELECT 't1' AS team_id, 'ascent' AS map, 'A' AS area, 20 AS n, 12 AS k "
+                "UNION ALL SELECT 't2', 'ascent', 'A', 40, 10")   # t1 is compared with t2 only, never with itself
     con.execute("CREATE TABLE mart_trap_areas AS SELECT 't1' AS team_id, 'ascent' AS map, 'A' AS area, 20 AS rounds, "
                 "12 AS rounds_with_trap, 0.6 AS trap_rate, 2 AS games")
     con.execute("CREATE TABLE mart_stacks AS SELECT 't1' AS team_id, 'ascent' AS map, 'A' AS area, 40 AS rounds, 3 AS games, "
-                "10 AS stacked, 2.0 AS avg_defenders UNION ALL SELECT 't2', 'bind', 'B', 40, 1, 10, 2.0")   # one game: left out
+                "10 AS stacked, 2.0 AS avg_defenders UNION ALL SELECT 't2', 'bind', 'B', 40, 1, 10, 2.0 UNION ALL SELECT 't2', 'ascent', 'A', 40, 1, 20, 2.0")   # one game: left out
     con.execute("CREATE TABLE mart_stack_tells AS SELECT 't1' AS team_id, 'ascent' AS map, 'raze' AS agent, 'paint-shells' AS ability, "
                 "'A Main' AS zone, 'A' AS area, 9 AS stacked, 12 AS rounds, 0.25 AS usual, 0.3 AS gap")
     con.execute("CREATE TABLE IF NOT EXISTS dim_callouts (map VARCHAR, zone VARCHAR, x DOUBLE, y DOUBLE)")
@@ -449,6 +450,8 @@ def test_export_match_plan_and_scorecard(con, tmp_path):
     asc = _load(tmp_path / "teams" / "t1.json")["maps"]["ascent"]
     assert asc["form"]["dropped"] == ["breach"]
     assert asc["traps"] == [{"area": "A", "games": 2, "rounds": 20, "rounds_with_trap": 12, "rate": 0.6, "league_rate": 0.25}]
+    assert asc["stacks"]["sites"][0]["league_rate"] == 0.5   # t2 only
+    assert asc["stacks"]["tells"][0]["forecast"] == pytest.approx(0.55)
     assert asc["plants"] == [{"area": "A", "plants": 9}]
     assert "last_played" not in asc["form"]
     assert "plants" not in _load(tmp_path / "teams" / "t2.json")["maps"]["bind"]

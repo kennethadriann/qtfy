@@ -1,0 +1,156 @@
+Junie 26.12.2 (4327.12) (pid=68932): log file: ~/.junie/logs/log-2026-12-25_074359-pid-68932.log
+Authenticated successfully
+[38;5;78m●[0m [1mvercel requires authorization[0m
+[38;5;247mMCP server 'vercel' requires authorization: state: PENDING_ACTION[0m
+[38;5;247mI'm starting by reviewing the diff for the models and export files, so I can check the key changes thoroughly without spending more time than needed.[0m
+[38;5;247m! Running: [39;1mgit log --oneline -1 && git diff --stat 77c06ff..HEAD -- models export analysis app/src scripts tests | tail -3 && git status --short | head[0m
+[38;5;78m●[0m [1mgit log --oneline -1 && git diff --stat 77c06ff..HEAD -- models export analysis app/src scripts tests | tail -3 && git status --short | head[0m
+[38;5;241m| 23454d4 Content QA: advice fits the side being scouted, clean team names, one wording throughout (wording by Junie)[0m
+[38;5;241m| ...[0m
+[38;5;241m| M docs/AI_WORKFLOW_LOG.md[0m
+[38;5;241m| ?? docs/junie-runs/20261225-074359.log[0m
+[38;5;247mThe latest commit includes changes across 42 files, and the workflow log and a Junie run log are uncommitted.[0m
+[38;5;78m●[0m [1mOpened file[0m
+[38;5;247mmodels/85_what_next.sql[0m
+[38;5;247mThe SQL file was opened; no changes or execution were reported.[0m
+[38;5;78m●[0m [1mOpened file[0m
+[38;5;247mmodels/87_combos.sql[0m
+[38;5;247mThe combo model file was opened for inspection.[0m
+[38;5;78m●[0m [1mOpened file[0m
+[38;5;247mmodels/86_scan_aim.sql[0m
+[38;5;247mThe scan-aim SQL file was opened.[0m
+[38;5;78m●[0m [1mOpened file[0m
+[38;5;247mmodels/88_stacks.sql[0m
+[38;5;247mThe SQL file was opened, but its contents are not summarized.[0m
+[38;5;247mI split the work so a subagent takes the app side (the app, example, and plays, scans, rounds, and plan pieces) while I handle the SQL and export parts, letting both run in parallel. I'm now starting the subagent on the app work and will continue with the SQL files myself.[0m
+[38;5;247m! Running: [39;1mgit diff 77c06ff..HEAD -- export tests | head -900[0m
+[38;5;78m●[0m [1mgit diff 77c06ff..HEAD -- export tests | head -900[0m
+[38;5;241m| diff --git a/export/insights.py b/export/insights.py[0m
+[38;5;241m| ...[0m
+[38;5;241m| +    assert [x["rounds"] for x in combos] == [9, 8][0m
+[38;5;241m| +    assert combos[0]["parts"] == [["omen", "dark-cover", "A Lobby", 0.0], ["breach", "flashpoint", "A Lobby", 0.2]][0m
+[38;5;247mThe diff adds richer match-plan exports, local round details, cleaned team names, and tests for these changes; no test or build results are reported.[0m
+[38;5;247mI reviewed the four new SQL models and handed the app/src side off to agent-1, since the export diff was too long to review in one pass. I'm now reading the diff in parts to see what changed.[0m
+[38;5;78m●[0m [1mOpened file[0m
+[38;5;247m/var/folders/jg/tlcw5_4x47d1x_4k_f7s5y300000gn/T/junie-session-261225-074400-vtr7/.output.txt [1 - 111][0m
+[38;5;247mThe command completed successfully and produced a diff showing changes to the application.[0m
+[38;5;247mI found that the output file had been overwritten by an app diff from the subagent's side, so I'm setting that aside and working from the export files directly. I'm now going to read those export files directly to get the data I need.[0m
+[38;5;247m! Running: [39;1mgit diff 77c06ff..HEAD -- export/run.py > $JUNIE_TMPDIR/run.diff; git diff 77c06ff..HEAD -- export/insights.py export/local.py > $JUNIE_TMPDIR/ins.diff; wc -l $JUNIE_TMPDIR/*.diff export/local_rounds.py[0m
+[38;5;78m●[0m [1mgit diff 77c06ff..HEAD -- export/run.py > $JUNIE_TMPDIR/run.diff; git diff 77c06ff..HEAD -- export/insights.py export/local.py > $JUNIE_TMPDIR/ins.diff; wc -l $JUNIE_TMPDIR/*.diff export/local_rounds.py[0m
+[38;5;241m| 61 /var/folders/jg/tlcw5_4x47d1x_4k_f7s5y300000gn/T/junie-session-261225-074400-vtr7/ins.diff[0m
+[38;5;241m| ...[0m
+[38;5;241m| 105 export/local_rounds.py[0m
+[38;5;241m| 314 total[0m
+[38;5;247mThe export diffs were generated successfully, and the reported line counts totaled 314.[0m
+[38;5;78m●[0m [1mOpened file[0m
+[38;5;247mexport/local_rounds.py[0m
+[38;5;247mThe file was opened, but its contents should not be summarized.[0m
+[38;5;78m●[0m [1mOpened file[0m
+[38;5;247m/var/folders/jg/tlcw5_4x47d1x_4k_f7s5y300000gn/T/junie-session-261225-074400-vtr7/ins.diff[0m
+[38;5;247mA diff file was opened for review; no changes were made by this action.[0m
+[38;5;78m●[0m [1mOpened file[0m
+[38;5;247m/var/folders/jg/tlcw5_4x47d1x_4k_f7s5y300000gn/T/junie-session-261225-074400-vtr7/run.diff[0m
+[38;5;247mA diff was opened showing changes to the export script, including an added condition for selecting featured results.[0m
+[38;5;78m●[0m [1mFound "Circuit =|league_rate|headlines|IndexTeamMap" in app/src/data.ts[0m
+[38;5;247mapp/src/data.ts [5—9][0m
+[38;5;247mapp/src/data.ts [8—12][0m
+[38;5;247mapp/src/data.ts [10—14][0m
+[38;5;247mapp/src/data.ts [12—16][0m
+[38;5;247mapp/src/data.ts [74—78][0m
+[38;5;247m...[0m
+[38;5;247m1 files more[0m
+[38;5;78m●[0m [1mFound "FORBID|forbid|OWN\b|OWN =|def top_insights|def clean|circuit" in export/run.py[0m
+[38;5;247mexport/run.py [51—55][0m
+[38;5;247mexport/run.py [54—58][0m
+[38;5;247mexport/run.py [81—85][0m
+[38;5;247mexport/run.py [83—87][0m
+[38;5;247mexport/run.py [85—89][0m
+[38;5;247m...[0m
+[38;5;247m13 files more[0m
+[38;5;247mI've been reviewing the SQL, export, and app logic for the utility, stack, and combo analyses, and so far I've flagged several minor mismatches (such as the stack league rate including the team's own rounds and a mild look-ahead in the combo league baseline) while confirming the circuit labeling holds. I'm now checking whether the headline insight selection in the app changes based on the viewer, to confirm the self-view counts are correct.[0m
+[38;5;78m●[0m [1mFound "def top_insights|who ==|who !=|EXPECT_AT =|thing =" in export/insights.py[0m
+[38;5;247mexport/insights.py [30—34][0m
+[38;5;247mexport/insights.py [129—133][0m
+[38;5;247mexport/insights.py [130—134][0m
+[38;5;247mexport/insights.py [159—163][0m
+[38;5;247mexport/insights.py [160—164][0m
+[38;5;247m...[0m
+[38;5;247m4 files more[0m
+[38;5;78m●[0m [1mOpened file[0m
+[38;5;247mexport/insights.py [140 - 260][0m
+[38;5;247mThe insights file was opened for inspection; no changes were made.[0m
+[38;5;78m●[0m [1mFound "TABLE ref_ability_agent|TABLE dim_game_teams|TABLE fct_round_ability|TABLE fct_team_round_agents|TABLE mart_utility_impact" in models[0m
+[38;5;247mmodels/10_dim.sql [21—25][0m
+[38;5;247mmodels/60_mart_utility.sql [62—71][0m
+[38;5;247mmodels/60_mart_utility.sql [82—86][0m
+[38;5;247mmodels/60_mart_utility.sql [98—102][0m
+[38;5;247mI confirmed that the ability-to-agent reference has one row per ability, so the joins won't duplicate rows. I'm now comparing how the utility mart and the round-ability fact count rounds against the other fact table and the local habit lists.[0m
+[38;5;78m●[0m [1mOpened file[0m
+[38;5;247mmodels/60_mart_utility.sql [58 - 178][0m
+[38;5;247mThe SQL file was opened for inspection.[0m
+[38;5;247m! Running: [39;1m.venv/bin/python -m pytest -q tests/test_export.py tests/test_local_rounds.py 2>&1 | tail -5; grep -n "team_name" models/10_dim.sql | head[0m
+[38;5;78m●[0m [1m.venv/bin/python -m pytest -q tests/test_export.py tests/test_local_rounds.py 2>&1 | tail -5; grep -n "team_name" models/10_dim.sql | head[0m
+[38;5;241m| ...................................                                      [100%][0m
+[38;5;241m| ...[0m
+[38;5;241m| 25:    rg.series_id, rg.game_id, rg.team_id, rg.team_name, rg.score, rg.won,[0m
+[38;5;241m| 26:    coalesce(mt.name, rg.team_name) AS team_canonical[0m
+[38;5;247mAll 35 tests passed, and the query includes a canonical team name with a fallback.[0m
+[38;5;78m●[0m [1mapp-reviewer[0m
+[38;5;247mI found one high-severity issue: made-up example tiles can show on the same page as real local match data. I reproduced the wording, NaN and count bugs below with a diagnostic test; the App-level findings come from reading the code, because the app tests have no DOM to run effects in. I did not change any production code.[0m
+[38;5;247mScope: `git diff 77c06ff..HEAD -- app/src`. Line numbers are at HEAD.[0m
+[38;5;247m## Findings, ranked by severity[0m
+[38;5;247m### 1. HIGH: example tiles can appear next to real local data (not executed; from the code)[0m
+[38;5;247m**Where:** `app/src/App.tsx:254`, with `:137-138` and `:198`.[0m
+[38;5;247m...[0m
+[38;5;247m- **Created:** `app/src/board/zz_diag_review.test.tsx`, which logs results rather than asserting.[0m
+[38;5;247m- **Commands:**[0m
+[38;5;247m- `cd app && npx vitest run src/board/zz_diag_review.test.tsx` → 8/8 passed, but the logs were hidden.[0m
+[38;5;247m- Rerun with `--silent=false --reporter=verbose` → outputs as quoted above.[0m
+[38;5;247m- **Deleted:** `rm src/board/zz_diag_review.test.tsx`; afterwards no `zz_diag` file is left in `src/board`.[0m
+[38;5;247m- **Full suite:**[0m
+[38;5;247m- `cd app && npm test` → 10 files, 107 tests passed.[0m
+[38;5;247m- `cd app && npx tsc -b --noEmit` → exit 0, no errors.[0m
+[38;5;247m- **Not run:** none of the App-level behaviour (findings 1, 5, 6, 7 in App). The test setup has no jsdom, and adding it would be a new dependency.[0m
+[38;5;247m- **Files changed:** none. `git status` shows `README.md` and several `docs/` files as modified or untracked; I did not touch them.[0m
+[38;5;247mI reviewed the subagent's findings and confirmed that the app tests (107) and type check pass, while flagging several issues to verify: example tiles gated only on watch.json, "they" wording in Self-scout, habit rounds not filtered to played rounds, NaN% text, and lost state on exit. I'm now checking the top findings directly, starting with the ExampleTiles component and the relevant App lines.[0m
+[38;5;78m●[0m [1mOpened file[0m
+[38;5;247mapp/src/example/ExampleTiles.tsx[0m
+[38;5;247mThe example tiles file was opened, and its contents were displayed.[0m
+[38;5;78m●[0m [1mOpened file[0m
+[38;5;247mapp/src/App.tsx [50 - 170][0m
+[38;5;247mThe app file was opened, displaying a portion of its navigation and view-rendering code.[0m
+[38;5;78m●[0m [1mA critical review comment was posted recommending that example tiles appear only when no local rounds data exists for the team.[0m
+[38;5;78m●[0m [1mAn inline review comment was posted noting that hardcoded opponent wording appears in Self-scout and recommending passing `who` as a prop.[0m
+[38;5;78m●[0m [1mA review comment was posted noting that the league rate includes the team’s own rounds and suggesting excluding them for consistency.[0m
+[38;5;78m●[0m [1mA review comment was posted suggesting combo delays be measured from the preceding part to match the chain wording.[0m
+[38;5;78m●[0m [1mA review comment was posted suggesting the league rate exclude the current team’s rounds to match the “other teams” label.[0m
+[38;5;78m●[0m [1mA review comment was posted noting that the effect can change the coach’s Self-scout selection when viewing Brief or Method.[0m
+[38;5;78m●[0m [1mA review comment was posted recommending that ability usage be counted only in rounds where the agent was fielded.[0m
+[38;5;78m●[0m [1mAn inline review comment was posted recommending more cautious wording that reflects the measured relative likelihood and signal duration.[0m
+[38;5;247mI confirmed the review findings, dropped a NaN% concern after finding the example tiles were gated only on watch data, and posted three review comments led by the critical example-tiles issue. Next, I'm checking where the stacks league value is used so I can correct the wording in the review comments.[0m
+[38;5;247m! Running: [39;1mgit status --short[0m
+[38;5;78m●[0m [1mgit status --short[0m
+[38;5;241m| M README.md[0m
+[38;5;241m| ...[0m
+[38;5;241m| ?? docs/junie-runs/20261225-074359.log[0m
+[38;5;241m| ?? docs/junie-skill.md[0m
+[38;5;247mGit status shows five modified documentation files and two untracked documentation files.[0m
+[38;5;78m●[0m [1mTASK RESULT[0m
+[38;5;247m**Verdict**: Needs changes. Made-up example tiles can show next to real local round data, which breaks the "never mix example and real data" rule.[0m
+[38;5;247m**Goal**: Add four new board features with their exports: what followed a habit, usual scan directions, combos and site stacks. Also a local-only rounds drill-down, clean team names, opening on a view that has habits, and labelled example data when local files are missing.[0m
+[38;5;247m**Quality**: The SQL models are sound. I found no joins that duplicate or drop rows in 85–88. League baselines leave the team out everywhere except stacks. The marts use all games, but nothing there claims to judge later games; only the backtests do. The weak spots are how the app picks between example and real data, and some coach-facing wording that goes beyond the SQL.[0m
+[38;5;247m**Issues**[0m
+[38;5;247m1. `app/src/App.tsx:254`: the example tiles check only `watch.json`. When real `rounds/<team>.json` exists but `watch.json` does not, the made-up "Opponent A/B/C" tiles render under the real RoundsTile and Combos, with duplicate ids. Critical because it breaks the data-honesty rule.[0m
+[38;5;247m2. `app/src/example/ExampleTiles.tsx:28-29`: `who="them"` is hardcoded, so Self-scout gets opponent wording ("Every round they did it").[0m
+[38;5;247m3. `export/run.py:180,186`: the stack `league_rate` includes the team's own rounds, but the app labels it "other teams".[0m
+[38;5;247m4. `app/src/board/plays.ts:49`: "A is likely stacked … They move later" claims more than the SQL supports. A tell only needs to beat the usual rate by 20 points, so its forecast can be 36%, and nothing measures a later move.[0m
+[38;5;247m5. `export/local_rounds.py:72`: combo delays are measured from the first part, but the app words them "N seconds later", which reads as after the part before.[0m
+[38;5;247m6. `app/src/board/rounds.ts:86`: habit rounds aren't limited to rounds where the agent was fielded, so the tile can say "2 of 1 rounds".[0m
+[38;5;247m7. `app/src/App.tsx:116`: visiting Method or Brief from Self-scout replaces the team with an opponent (and now changes map and side), so the Self-scout selection is lost.[0m
+[38;5;247mWording I couldn't check: the hard-coded backtest numbers in `STACK_NOTE` (59% vs 40%) and `SCAN_NOTE` (78% vs 67%) can only be checked against the real database, which is off-limits. The scan backtest also does not apply the mart's `k >= 0.6n` filter, so the note's numbers come from a slightly different set of scans than the ones shown.[0m
+[38;5;247m**Validation**[0m
+[38;5;247m- `.venv/bin/python -m pytest -q tests/test_export.py tests/test_local_rounds.py`: 35 passed.[0m
+[38;5;247m- Subagent: `cd app && npm test` (107 passed) and `cd app && npx tsc -b --noEmit` (exit 0).[0m
+[38;5;247m- Subagent diagnostic test `app/src/board/zz_diag_review.test.tsx`: reproduced issues 2 and 6, plus NaN% text when a denominator is 0. I dropped the NaN% finding because the SQL thresholds keep those denominators well above 0. The test file has been deleted.[0m
+[38;5;247m- Issues 1 and 7 come from reading the code. App-level effects were not run because the test setup has no DOM, and adding jsdom would be a new dependency.[0m
+[38;5;247m- Nothing was run against real data, by rule.[0m

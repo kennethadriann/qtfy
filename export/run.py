@@ -92,6 +92,13 @@ def _assert_no_forbidden(obj, where: str) -> None:
             _assert_no_forbidden(v, where)
 
 
+def _others(table: str, k: str, n: str) -> str:
+    """Rate per team, map and site over every OTHER team, which is what the app calls "other teams"."""
+    return f"""WITH t AS (SELECT team_id, map, area, sum({k}) AS k, sum({n}) AS n FROM {table} GROUP BY ALL)
+        SELECT team_id, map, area, (sum(k) OVER w - k) / nullif(sum(n) OVER w - n, 0) AS rate
+        FROM t WINDOW w AS (PARTITION BY map, area)"""
+
+
 def match_plan(con) -> dict:
     """(team_id, map) -> agents over the last 3 games, traps and plants per site over the last 5.
 
@@ -100,14 +107,14 @@ def match_plan(con) -> dict:
     for r in _rows(con, "SELECT * FROM mart_lineup"):
         key = (r.pop("team_id"), r.pop("map"))
         out[key] = {"form": r, "traps": [], "plants": []}
-    league = {(r["map"], r["area"]): r["rate"] for r in _rows(
-        con, "SELECT map, area, sum(k) / sum(n) AS rate FROM fct_trap_game GROUP BY ALL")}
+    league = {(r["team_id"], r["map"], r["area"]): r["rate"] for r in _rows(
+        con, _others("fct_trap_game", "k", "n"))}
     for r in _rows(con, "SELECT * FROM mart_trap_areas WHERE games >= 2 ORDER BY area"):
         if (r["team_id"], r["map"]) not in out:   # one game only, or no agent data: nothing to ship
             continue
         out[(r["team_id"], r["map"])]["traps"].append(
             {"area": r["area"], "games": r["games"], "rounds": r["rounds"], "rounds_with_trap": r["rounds_with_trap"],
-             "rate": r["trap_rate"], "league_rate": league[(r["map"], r["area"])]})
+             "rate": r["trap_rate"], "league_rate": league[(r["team_id"], r["map"], r["area"])]})
     for r in _rows(con, "SELECT * FROM mart_plant_areas ORDER BY area"):
         if (r["team_id"], r["map"]) in out:
             out[(r["team_id"], r["map"])]["plants"].append({"area": r["area"], "plants": r["plants"]})
@@ -176,18 +183,18 @@ def is_full(p: dict, side: str) -> bool:
 
 def stacks(con, plan: dict) -> None:
     """Adds "stacks": how often each site holds 3+ defenders, and the skills that give a stack away."""
-    league = {(r["map"], r["area"]): r["rate"] for r in _rows(
-        con, "SELECT map, area, sum(stacked) / sum(rounds) AS rate FROM mart_stacks GROUP BY ALL")}
+    league = {(r["team_id"], r["map"], r["area"]): r["rate"] for r in _rows(con, _others("mart_stacks", "stacked", "rounds"))}
     for r in _rows(con, "SELECT * FROM mart_stacks WHERE games >= 2 AND rounds >= 20 ORDER BY area"):
         key = (r["team_id"], r["map"])
         if key in plan:
             s = plan[key].setdefault("stacks", {"rounds": r["rounds"], "games": r["games"], "sites": [], "tells": []})
             s["sites"].append({"area": r["area"], "stacked": r["stacked"], "rate": r["stacked"] / r["rounds"],
-                               "league_rate": league[(r["map"], r["area"])], "avg": r["avg_defenders"]})
+                               "league_rate": league[(r["team_id"], r["map"], r["area"])], "avg": r["avg_defenders"]})
     for r in _rows(con, "SELECT * FROM mart_stack_tells ORDER BY gap DESC, rounds DESC, ability, zone, area"):
         s = plan.get((r["team_id"], r["map"]), {}).get("stacks")
         if s:
-            s["tells"].append({k: r[k] for k in ("agent", "ability", "zone", "area", "stacked", "rounds", "usual")})
+            s["tells"].append({**{k: r[k] for k in ("agent", "ability", "zone", "area", "stacked", "rounds", "usual")},
+                               "forecast": r["usual"] + r["gap"]})
 
 
 def scorecard(con) -> dict:

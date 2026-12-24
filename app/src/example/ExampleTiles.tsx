@@ -1,4 +1,4 @@
-import { label } from "../data";
+import { type Who, label } from "../data";
 import type { AgentBook } from "../board/agents";
 import { Combos } from "../board/Combos";
 import { watchFor } from "../board/plan";
@@ -19,14 +19,14 @@ export function ExampleNote({ title }: { title: string }) {
 }
 
 /** The match-level tiles, filled with made-up data when the real files are not on this machine. */
-export function ExampleTiles({ book }: { book: AgentBook }) {
-  const d = drill(EXAMPLE_ROUNDS, H.map, H.side, H);
+export function ExampleTiles({ book, who }: { book: AgentBook; who: Who }) {
+  const d = drill(EXAMPLE_ROUNDS, H.map, H.side, H, who);
   const plan = watchFor(EXAMPLE_WATCH, "example", H.map, H.side);
   return (
     <section className="qbx" aria-label="Example of the match-level views">
       <ExampleNote title="With your own match data, you also get this" />
-      <Combos combos={EXAMPLE_ROUNDS[H.map][H.side].combos ?? []} who="them" book={book} className="" />
-      {d && <RoundsTile d={d} title={`${label(H.agent)} ${label(H.ability)} from ${H.zone}`} who="them" className="" />}
+      <Combos combos={EXAMPLE_ROUNDS[H.map][H.side].combos ?? []} who={who} book={book} className="" />
+      {d && <RoundsTile d={d} title={`${label(H.agent)} ${label(H.ability)} from ${H.zone}`} who={who} className="" />}
       {plan && <WatchThese plan={plan} className="" />}
     </section>
   );

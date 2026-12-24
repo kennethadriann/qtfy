@@ -87,3 +87,7 @@ export const EXAMPLE_WATCH: Watch = {
     ],
   } } },
 };
+
+/** Examples only stand in for real files. `null` means "looked, and it is not on this machine"; any real file turns them off. */
+export const showExamples = (watch: unknown, rounds: { teamId: string; data: unknown } | undefined, teamId: string | null): boolean =>
+  watch === null && rounds?.teamId === teamId && rounds?.data === null;

@@ -14,11 +14,12 @@ export const isOpening = (c: Pick<Combo, "first">) => c.first <= OPENING_S;
 export const comboWhen = (c: Pick<Combo, "first">) =>
   isOpening(c) ? "As barriers drop" : `Usually around ${clockText(c.first, false)} on the round timer`;
 export const partText = ([agent, ability, zone]: Combo["parts"][number]) => `${label(agent)} ${label(ability)} from ${zone}`;
-/** When a part comes in, next to the one before it. */
+/** When a part comes in, counted from the first one. */
 export function delayText(after: number, index: number): string {
   if (index === 0) return "First";
   const s = Math.round(after);
-  return s < 1 ? "Same moment" : `${secs(s)} later`;
+  if (s < 1) return "Same moment";
+  return index === 1 ? `${secs(s)} later` : `${secs(s)} after the first`;
 }
 export const comboCount = (c: Combo) => `${c.rounds} of ${c.of} rounds with these agents (${pct(c.rounds / c.of)}). Other teams: ${pct(c.league)}.`;
 export const comboRead = (c: Combo, who: Who): string => {
@@ -46,6 +47,7 @@ export const tellText = (t: StackTell, who: Who) =>
 /** What to do about the tells, once per site. */
 export const tellReads = (ts: StackTell[], who: Who) => [...new Map(ts.map((t) => [t.area, tellRead(t, who)])).values()];
 export const tellRead = (t: StackTell, who: Who) =>
-  who === "self" ? `This gives away your ${t.area} stack. Use it on other set-ups too.` : `See it early? ${t.area} is likely stacked, so a fast hit elsewhere is better. They move later.`;
+  who === "self" ? `This gives away your ${t.area} stack. Use it on other set-ups too.`
+    : `See it early? ${t.forecast >= 0.5 ? `${t.area} is likely stacked` : `They stack ${t.area} more often than usual`}, so a fast hit elsewhere is better. After 30 seconds it tells you little.`;
 export const noTells = (who: Who) => `No skill clearly gives ${who === "self" ? "your" : "their"} stacks away on this map.`;
 export const STACK_NOTE = "Counted 10 seconds after barriers drop. In later games, signals this strong came true 59% of the time, against a usual 40%. By 30 seconds they are gone, so they only help a fast hit.";

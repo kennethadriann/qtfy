@@ -7,8 +7,8 @@ Deadline: Jan 12, 2027, 11:00am PT (Jan 13, 3:00am Manila). Requirements read fr
 | Needed | Status |
 |---|---|
 | Category 1 (VAL/GC) selected on the form | Ken |
-| Public GitHub repo, MIT licence showing in the About section | Licence file ready; repo not created yet |
-| Working demo link, free to use until Feb 3, 2027 | Build ready; not deployed yet |
+| Public GitHub repo, MIT licence showing in the About section | https://github.com/kennethadriann/qtfy (private; Ken makes it public) |
+| Working demo link, free to use until Feb 3, 2027 | https://qtfy-zeta.vercel.app (locked to Ken's login; Ken unlocks it) |
 | YouTube video, public, under 3 minutes | Film ready (2:01); not uploaded yet |
 | Text description | Below |
 | Methodology write-up | Below (short), [METHODOLOGY.md](METHODOLOGY.md) (full) |

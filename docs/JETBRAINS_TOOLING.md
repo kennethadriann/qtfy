@@ -1,15 +1,23 @@
 # JetBrains Tooling
 
-## Junie CLI: the build partner
-Junie CLI (26.10, now 26.11) runs headlessly from Claude Code through `scripts/junie.sh`, which has three modes: a build task, `review` (Junie's read-only code reviewer) and `continue <session-id>` (follow up with context kept). Standing rules such as the data license live in `AGENTS.md`, which Junie loads itself. The wrapper logs each task, the session id, the cost and the files changed to `docs/AI_WORKFLOW_LOG.md`, and keeps the full transcript in `docs/junie-runs/`.
+## Junie CLI: the builder and the critic
+I used one JetBrains tool on this project, and I used it a lot: **Junie CLI**.
 
-Every logged run was started by Claude Code, which calls Junie as a tool, using the [`/junie` command](junie-skill.md) written for this project.
+The twist is who was calling it. Claude Code started every logged run, through a script called [`scripts/junie.sh`](../scripts/junie.sh) and a [`/junie` command](junie-skill.md) written for this project. I talk to Claude Code. Claude Code talks to Junie. The story behind that is in [AI_SHOWCASE.md](AI_SHOWCASE.md).
 
-**Division of labor**
-- **Claude Code** owns architecture, the data model (`models/*.sql`), metric definitions, statistical method, UI design, and review of every Junie diff.
-- **Junie** gets one bounded task per run, with file paths, a written spec and acceptance criteria. It has built test harnesses, the win-probability training module, the aggregate export and insight templates, the scout board and its tiles, the sealed brief, and front-end tests. It also reviews Claude Code's work.
-- **License rule given to Junie on every task:** never read the GRID data or the local DuckDB; test on synthetic data only. Claude Code runs the real data.
+The script has three modes:
+- **Build:** one task, one spec.
+- **`review`:** Junie reads the code and reports problems, but changes nothing.
+- **`continue <session-id>`:** a follow-up, with the earlier context kept.
 
+Every run saves its task, session, cost and changed files to the [workflow log](AI_WORKFLOW_LOG.md), with the full transcript in [junie-runs](junie-runs). Standing rules live in [`AGENTS.md`](../AGENTS.md), which Junie loads by itself. We started on version 26.10 and finished on 26.11.
+
+## Who did what
+- **Claude Code** owned the architecture, the data model (`models/*.sql`), metric definitions, statistics, UI design, and the review of every Junie change.
+- **Junie** got one task at a time, with file paths, a written spec, and a clear definition of done. It built the test harnesses, the win-probability training module, the export and insight templates, the scout board and its tiles, the sealed brief, and the front-end tests. It also reviewed Claude Code's work.
+- **The data license rule never moved:** Junie never reads the GRID data or the local database. It tests on made-up data, and Claude Code runs the real thing.
+
+## Every run
 | Run | Task | Cost | Outcome |
 |---|---|---|---|
 | `20261129-144041` | Add Synthetic Pytest Coverage for Feed Parsing | $0.37 | Accepted |
@@ -33,4 +41,5 @@ Every logged run was started by Claude Code, which calls Junie as a tool, using 
 | `20261225-074359` | `--review` of everything added since the last review | $2.46 | 7 findings, 6 real and fixed |
 | | **Total (19 runs)** | **$18.92** | |
 
-**What Junie added beyond the spec:** a forbidden-key license guard on every export write, stale-file cleanup, an extra `--sample` test, and an adaptation to the DuckDB 2.0 API change (`to_arrow_table`).
+## What Junie added without being asked
+A forbidden-key license guard on every export write, stale-file cleanup, an extra `--sample` test, and an adaptation to the DuckDB 2.0 API change (`to_arrow_table`).

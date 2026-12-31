@@ -1,7 +1,10 @@
 # AI Workflow Log
 
-How Claude Code (orchestrator, architecture, review) and Junie CLI (scoped build tasks) built QTFY.
-Each Junie run is appended by `scripts/junie.sh`; the outcome line is filled in after review of `git diff`.
+This is the raw log. No polish, bad runs included.
+
+Claude Code plans, writes the specs and checks the work. Junie CLI builds and reviews. `scripts/junie.sh` adds an entry for every Junie run, and the outcome line gets filled in after someone has actually read the changes.
+
+For the story version, read [AI_SHOWCASE.md](AI_SHOWCASE.md).
 
 ## 2026-11-29 — Day 1 (Claude Code)
 - Scaffolded repo layout, `.gitignore` enforcing the GRID data license (data/, build/, *.zst, *.jsonl, *.duckdb, *.parquet, *.csv; only `app/data/` aggregates allowed).
@@ -31,13 +34,13 @@ Do not modify anything under pipeline/ or models/. If a test reveals a real bug,
 Acceptance: '.venv/bin/python -m pytest -q tests/test_parse_feed.py' exits 0.
 **Log:** `docs/junie-runs/20261129-144041.log`
 **Session:** `session-261129-144044-1nzs` · **Cost:** $0.37
-**Outcome:** ✅ accepted. Reviewed diff: only `tests/test_parse_feed.py` added (266 lines), fixtures are synthetic in `tmp_path`, no licensed data paths, `pipeline/` untouched. 8/8 pass; no parser bugs surfaced. Claude Code kept the parser design; Junie wrote the test harness (`Feed` builder) and cases.
+**Outcome:** Accepted. Reviewed diff: only `tests/test_parse_feed.py` added (266 lines), fixtures are synthetic in `tmp_path`, no licensed data paths, `pipeline/` untouched. 8/8 pass; no parser bugs surfaced. Claude Code kept the parser design; Junie wrote the test harness (`Feed` builder) and cases.
 
 ## Junie run 20261129-150116
 **Task:** Smoke test of headless mode. Read-only: do not create, modify or delete any file. Run 'source .venv/bin/activate && python --version && python -m pytest -q tests' and report (1) the Python version and the path of the python executable used, (2) the pytest summary line. Do not open anything outside this repository.
 **Log:** `docs/junie-runs/20261129-150116.log`
 **Session:** `session-261129-150117-fhn7` · **Cost:** $0.12
-**Outcome:** ✅ accepted. Headless smoke test passed: 18 s, Junie ran pytest inside `.venv` (Python 3.15.0), changed no files. Confirmed JSON output carries `sessionId`, `changes` and `llmUsage` (per-model cost), so `scripts/junie.sh` now appends session + cost to this log automatically.
+**Outcome:** Accepted. Headless smoke test passed: 18 s, Junie ran pytest inside `.venv` (Python 3.15.0), changed no files. Confirmed JSON output carries `sessionId`, `changes` and `llmUsage` (per-model cost), so `scripts/junie.sh` now appends session + cost to this log automatically.
 
 ## Junie run 20261129-150303
 **Task:** Implement the round win-probability model in a NEW file pipeline/winprob.py plus tests in a NEW file tests/test_winprob.py. Always run python via 'source .venv/bin/activate' (numpy, scikit-learn, duckdb, pyarrow are installed there).
@@ -65,7 +68,7 @@ tests/test_winprob.py (synthetic only, ~3000 rows across ~60 fake series, label 
 Do not modify existing files except: add a 'winprob' target to Makefile running '$(PY) -m pipeline.winprob'. Do not git commit.
 Acceptance: 'source .venv/bin/activate && python -m pytest -q tests' exits 0.
 **Log:** `docs/junie-runs/20261129-150303.log`
-**Outcome:** ✅ accepted. Claude Code wrote the spec (features, monotonic constraints, series-grouped validation, out-of-fold output, aggregate-only JSON) and `models/30_round_state.sql`; Junie implemented `pipeline/winprob.py` (262 lines) + 7 synthetic-data tests and the Makefile target, and adapted to DuckDB 2.0 (`to_arrow_table`). Review: code matches spec; noted that HGB early stopping uses an ungrouped 10% split (affects training only, not the series-held-out metrics). Claude Code then ran it on the real data: held-out log loss 0.492 vs 0.532 baseline, AUC 0.832, ECE 0.015.
+**Outcome:** Accepted. Claude Code wrote the spec (features, monotonic constraints, series-grouped validation, out-of-fold output, aggregate-only JSON) and `models/30_round_state.sql`; Junie implemented `pipeline/winprob.py` (262 lines) + 7 synthetic-data tests and the Makefile target, and adapted to DuckDB 2.0 (`to_arrow_table`). Review: code matches spec; noted that HGB early stopping uses an ungrouped 10% split (affects training only, not the series-held-out metrics). Claude Code then ran it on the real data: held-out log loss 0.492 vs 0.532 baseline, AUC 0.832, ECE 0.015.
 **Session:** `session-261129-150304-10hm` · **Models:** claude-haiku-4-5-20251001, claude-haiku-5-5, claude-opus-5-5, gpt-6-luna · **Cost:** $0.65
 **Files changed by Junie:** ~/proj/qtfy/pipeline/winprob.py, tests/test_winprob.py, Makefile
 
@@ -79,7 +82,7 @@ INPUT TABLES (read models/60_mart_utility.sql for exact columns): mart_utility_i
 export/insights.py — pure functions, no DB access:
 - label(slug) -> display name: 'dark-cover' -> 'Dark Cover', 'poison-cloud' -> 'Poison Cloud'; agent 'kayo' -> 'KAY/O'; others title-case.
 - pct(x) -> int percent rounded half-up; pp(x) -> signed string like '+1.4 pp' / '-0.7 pp' (one decimal; x is a probability delta, so 0.014 -> '+1.4 pp').
-- CONF = {'solid': '🟢', 'maybe': '🟡', 'too_few': '🔴'}.
+- CONF = {'solid': '(green dot)', 'maybe': '(yellow dot)', 'too_few': '(red dot)'}.
 - usage_insight(cell, team_name) -> dict for one mart row with zone != 'ALL'. Text EXACTLY:
   '{team} {agent} uses {Ability} from {zone} in {rwc}/{rp} {side_word} rounds ({use}%), vs {lg}% for other {agent} players.'
   where side_word = 'attack' for attacker, 'defense' for defender; use = pct(usage_rate); lg = pct(league_usage_rate).
@@ -102,7 +105,7 @@ tests/test_export.py: label/pct/pp edge cases; usage_insight exact text for one 
 Add Makefile target 'export' is already present ($(PY) -m export.run) — leave it. Do not modify other existing files. Do not git commit.
 Acceptance: 'source .venv/bin/activate && python -m pytest -q tests' exits 0.
 **Log:** `docs/junie-runs/20261129-151507.log`
-**Outcome:** ✅ accepted, then 🔧 fixed by Claude Code. Junie implemented the spec exactly (insight text matched templates verbatim) and added two things unasked: a forbidden-key license guard run before every write, and cleanup of stale team files. Real export: 137 teams but **78 MB**, too heavy for a static app. Claude Code changed team cells to a columnar layout, dropped league fields duplicated per team, raised the min cast-rounds to 5, split `league.json` per map, and updated Junie's tests to match → 18 MB total, ~80 KB per team file.
+**Outcome:** Accepted, then fixed by Claude Code. Junie implemented the spec exactly (insight text matched templates verbatim) and added two things unasked: a forbidden-key license guard run before every write, and cleanup of stale team files. Real export: 137 teams but **78 MB**, too heavy for a static app. Claude Code changed team cells to a columnar layout, dropped league fields duplicated per team, raised the min cast-rounds to 5, split `league.json` per map, and updated Junie's tests to match → 18 MB total, ~80 KB per team file.
 **Session:** `session-261129-151508-pwc6` · **Models:** claude-haiku-4-5-20251001, claude-haiku-5-5, claude-opus-5-5, gpt-6-luna · **Cost:** $0.78
 **Files changed by Junie:** export/insights.py, export/run.py, tests/test_export.py
 
@@ -121,7 +124,7 @@ Tasks:
 Synthetic data only. Do NOT read anything in ../stl-hackathon-2026-grid-starter or build/. Do not change app/src/*.tsx/*.ts source files except to export a function if a test needs it (say so in your summary). Do not git commit.
 Acceptance: 'cd app && npm test' passes and 'cd app && npm run build' still succeeds; 'source .venv/bin/activate && make test' passes.
 **Log:** `docs/junie-runs/20261129-152508.log`
-**Outcome:** ✅ accepted. Claude Code designed and built the UI (`app/src/*`); Junie added vitest with 13 tests covering cross-language parity (TS zone labels = SQL zone labels, TS `label/pct/pp` = Python insight formatting), the minimap transform, columnar decoding and `summarise`, and wired `make test` to run pytest + vitest. Diff reviewed: no source changes, synthetic data only. Full suite: 30 pytest + 13 vitest pass.
+**Outcome:** Accepted. Claude Code designed and built the UI (`app/src/*`); Junie added vitest with 13 tests covering cross-language parity (TS zone labels = SQL zone labels, TS `label/pct/pp` = Python insight formatting), the minimap transform, columnar decoding and `summarise`, and wired `make test` to run pytest + vitest. Diff reviewed: no source changes, synthetic data only. Full suite: 30 pytest + 13 vitest pass.
 **Session:** `session-261129-152509-bl7r` · **Models:** claude-haiku-4-5-20251001, claude-haiku-5-5, claude-opus-5-5, gpt-6-luna · **Cost:** $0.38
 **Files changed by Junie:** package.json, src/data.test.ts, src/MapBoard.test.ts, ~/proj/qtfy/Makefile
 
@@ -135,7 +138,7 @@ Acceptance: 'cd app && npm test' passes and 'cd app && npm run build' still succ
 Do not change data files, export code, models or Python. Do not git commit.
 Acceptance: 'cd app && npm test' and 'cd app && npm run build' both pass.
 **Log:** `docs/junie-runs/20261129-154822.log`
-**Outcome:** ✅ accepted. Coach-feedback items #16 (label collisions) and #18 (table↔map linking). Junie wrote a pure, exported `placeLabels` (priority order, 4 candidate sides, no overlap with labels or other bubbles, hide if nothing fits) with 7 tests including a 30-item determinism/no-overlap run, plus hover/focus linking, keyboard selection and a pulse that restarts on re-selection. Diff stayed in scope (4 app files). Verified in the browser on Haven: no overlapping labels. Noted trade-off it flagged: re-selecting the same zone re-creates the bubble, so keyboard focus is lost in that case.
+**Outcome:** Accepted. Coach-feedback items #16 (label collisions) and #18 (table↔map linking). Junie wrote a pure, exported `placeLabels` (priority order, 4 candidate sides, no overlap with labels or other bubbles, hide if nothing fits) with 7 tests including a 30-item determinism/no-overlap run, plus hover/focus linking, keyboard selection and a pulse that restarts on re-selection. Diff stayed in scope (4 app files). Verified in the browser on Haven: no overlapping labels. Noted trade-off it flagged: re-selecting the same zone re-creates the bubble, so keyboard focus is lost in that case.
 **Session:** `session-261129-154823-4kgy` · **Models:** claude-haiku-4-5-20251001, claude-haiku-5-5, claude-opus-5-5, gpt-6-luna · **Cost:** $0.78
 **Files changed by Junie:** app/src/MapBoard.tsx, app/src/index.css, app/src/App.tsx, app/src/MapBoard.test.ts, src/MapBoard.test.ts
 
@@ -159,7 +162,7 @@ Acceptance: 'cd app && npm test' and 'cd app && npm run build' both pass.
 4. Tests (vitest, node environment, no DOM library): app/src/theme.test.ts (readPref with a fake Storage: valid values, invalid -> 'system', getItem throwing -> 'system', null storage -> 'system'; applyPref against a minimal fake element object exposing dataset and removeAttribute) and app/src/Calibration.test.ts (calibrationPoints mapping for (0,0)->(20,200), (1,1)->(210,10), (0.5,0.5)->(115,105); skips null/empty bins; maxGap).
 Do not git commit. Acceptance: 'cd app && npm test' passes (new tests included) and 'cd app && npx tsc -b' succeeds.
 **Log:** `docs/junie-runs/20261130-142250.log`
-**Outcome:** ✅ accepted. First *parallel* handoff: Claude Code rewrote `App.tsx`, `MapBoard.tsx` and `index.css` for the redesign while Junie built three new files against agreed interfaces: `theme.ts` (System/Light/Dark preference, safe storage), `ThemeToggle.tsx` (radiogroup with roving tabindex) and `Calibration.tsx` (pure point mapping + chart), with 10 new tests. Junie stayed inside its file boundary (verified with `git status`: only new files). Integrated with no changes to its code; 34 front-end tests pass.
+**Outcome:** Accepted. First *parallel* handoff: Claude Code rewrote `App.tsx`, `MapBoard.tsx` and `index.css` for the redesign while Junie built three new files against agreed interfaces: `theme.ts` (System/Light/Dark preference, safe storage), `ThemeToggle.tsx` (radiogroup with roving tabindex) and `Calibration.tsx` (pure point mapping + chart), with 10 new tests. Junie stayed inside its file boundary (verified with `git status`: only new files). Integrated with no changes to its code; 34 front-end tests pass.
 **Session:** `session-261130-142251-1g1t` · **Models:** claude-haiku-4-5-20251001, claude-haiku-5-5, claude-opus-5-5, gpt-6-luna · **Cost:** $0.40
 **Files changed by Junie:** src/theme.ts, src/ThemeToggle.tsx, src/Calibration.tsx, src/theme.test.ts, src/Calibration.test.ts
 
@@ -177,13 +180,13 @@ LICENSE RULE: never read the GRID data, ../stl-hackathon-2026-grid-starter, anyt
 
 Only touch analysis/habit_backtest.py and tests/test_backtests.py. Acceptance: .venv/bin/python -m pytest -q passes. Do not commit.
 **Log:** `docs/junie-runs/20261225-005748.log`
-**Outcome:** ✅ accepted. Refactor kept the SQL unchanged; 12 synthetic-data tests with hand-computed values. Its review found real bugs in Claude Code's backtests: the league rate did not match the shipped mart, NULL outcomes counted as zero, and test rows leaked into the pooled rows. It missed nondeterministic tie-breaking (three metrics moved between identical runs). Fixes sent back as a follow-up in the same session.
+**Outcome:** Accepted. Refactor kept the SQL unchanged; 12 synthetic-data tests with hand-computed values. Its review found real bugs in Claude Code's backtests: the league rate did not match the shipped mart, NULL outcomes counted as zero, and test rows leaked into the pooled rows. It missed nondeterministic tie-breaking (three metrics moved between identical runs). Fixes sent back as a follow-up in the same session.
 
 ## Junie run 20261225-010043
 **Mode:** task
 **Task:** continue abc
 **Log:** `docs/junie-runs/20261225-010043.log`
-**Outcome:** ⚪ no work done. Accidental run: Claude Code was testing the wrapper's argument checks and a shell-quoting slip sent "continue abc" as a real task. Junie asked for clarification and changed nothing.
+**Outcome:** No work done. Accidental run: Claude Code was testing the wrapper's argument checks and a shell-quoting slip sent "continue abc" as a real task. Junie asked for clarification and changed nothing.
 **Session:** `session-261225-010043-gu1f` · **Models:** claude-haiku-4-5-20251001, claude-haiku-5-5, claude-opus-5-5, gpt-6-luna · **Cost:** $0.18
 **Files changed by Junie:** none
 **Session:** `session-261225-005749-1dgd` · **Models:** claude-haiku-4-5-20251001, claude-haiku-5-5, claude-opus-5-5, gpt-6-luna · **Cost:** $0.87
@@ -207,7 +210,7 @@ coach_backtest:
 Tests: update the existing ones to the new league_ship rule by adding non-persisting background casters where needed (a zone only one team uses can no longer be a claim), and add one test each for: league_ship excluding teams with zero casts, NULL y ignored, pooled() train gaps unaffected by test rows, slope nan on constant x.
 Acceptance: .venv/bin/python -m pytest -q passes.
 **Log:** `docs/junie-runs/20261225-010224.log`
-**Outcome:** ✅ Accepted. Claude Code reviewed the diff, reran the 55 Python tests and both backtests, and corrected the numbers in METHODOLOGY.md. The conclusion held: habits are real but overstated.
+**Outcome:** Accepted. Claude Code reviewed the diff, reran the 55 Python tests and both backtests, and corrected the numbers in METHODOLOGY.md. The conclusion held: habits are real but overstated.
 **Session:** `session-261225-005749-1dgd` · **Models:** claude-haiku-4-5-20251001, claude-haiku-5-5, claude-opus-5-5, gpt-6-luna · **Cost:** $1.52
 **Files changed by Junie:** analysis/coach_spike.py, analysis/coach_backtest.py, analysis/habit_backtest.py, tests/test_backtests.py
 
@@ -215,7 +218,7 @@ Acceptance: .venv/bin/python -m pytest -q passes.
 **Mode:** task
 **Task:** Do Task 1 (Scout board) in docs/FRONTEND_PLAN.md, and only Task 1. Read that spec fully, then app/mock/board.html (the approved design), app/src/App.tsx and app/src/data.ts. Touch only the files the task lists. Meet every acceptance check in the spec and report the command results.
 **Log:** `docs/junie-runs/20261225-013103.log`
-**Outcome:** ✅ Accepted. Faithful React port of the approved board; no metric logic duplicated, confidence labels and all filters kept. Re-run by Claude Code: 57 app tests, type check, lint (warnings only) and build pass. Junie had no browser, so Claude Code checked it in one.
+**Outcome:** Accepted. Faithful React port of the approved board; no metric logic duplicated, confidence labels and all filters kept. Re-run by Claude Code: 57 app tests, type check, lint (warnings only) and build pass. Junie had no browser, so Claude Code checked it in one.
 **Session:** `session-261225-013105-1b93` · **Models:** claude-haiku-4-5-20251001, claude-haiku-5-5, claude-opus-5-5, gpt-6-luna · **Cost:** $2.17
 **Files changed by Junie:** src/board/model.ts, src/board/agents.ts, src/board/AgentFace.tsx, src/board/MapTile.tsx, src/board/KnowFirst.tsx, src/board/HabitDetail.tsx, src/board/AreaSplit.tsx, src/board/LeagueCompare.tsx, src/board/Timing.tsx, src/board/Board.tsx, src/board/Method.tsx, src/board/board.css, src/App.tsx, app/src/board/model.test.ts, app/src/board/agents.test.ts
 
@@ -223,7 +226,7 @@ Acceptance: .venv/bin/python -m pytest -q passes.
 **Mode:** task
 **Task:** Build Task A (Sealed Brief view) exactly as specified in docs/FRONTEND_PLAN.md under 'Revised plan'. Create app/src/brief/Brief.tsx, brief.css, model.ts and model.test.ts, and wire the new view into app/src/App.tsx (nav label 'Sealed brief', hash #view=brief&match=<id>). Do not change app/src/data.ts: its types and loaders (loadBriefs, loadScorecard, Brief, BriefCall, Scorecard) are the contract. Never open build/ or real data files; use small synthetic fixtures in tests. Reuse AgentFace, agents.ts, CONF_TEXT and the .qb tile styles, fonts and colour variables from app/src/board/board.css so it looks like the same product; no new dependencies. Keep pure logic (grouping calls, tally, 'about X in 10' wording, match label, per-label right share, track positions) in brief/model.ts with unit tests, including: results are absent before reveal, tally counts, not_tested wording names the agent, and the null-briefs state. Results must not be in the DOM before Reveal. Acceptance: in app/, npm test, npx tsc -b --noEmit, npm run lint and npm run build pass; no horizontal scroll at 375 px; keyboard focus visible; prefers-reduced-motion respected; outcomes never by colour alone.
 **Log:** `docs/junie-runs/20261225-015544.log`
-**Outcome:** ✅ Accepted with changes. The logic was right and results are truly absent before Reveal. Claude Code then redid the layout (Reveal at the top, one row per call, bar visible from the start) after seeing it in a browser, and fixed "they didn't play X" for agents played only a few rounds.
+**Outcome:** Accepted with changes. The logic was right and results are truly absent before Reveal. Claude Code then redid the layout (Reveal at the top, one row per call, bar visible from the start) after seeing it in a browser, and fixed "they didn't play X" for agents played only a few rounds.
 **Session:** `session-261225-015550-19cg` · **Models:** claude-haiku-4-5-20251001, claude-haiku-5-5, claude-opus-5-5, gpt-6-luna · **Cost:** $1.42
 **Files changed by Junie:** app/src/brief/model.ts, app/src/brief/Brief.tsx, app/src/brief/brief.css, app/src/App.tsx, src/brief/model.test.ts
 

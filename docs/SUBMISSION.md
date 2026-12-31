@@ -23,60 +23,91 @@ Deadline: Jan 12, 2027, 11:00am PT (Jan 13, 3:00am Manila). Requirements read fr
 ## Text description
 
 ### Inspiration
-Every scouting tool can tell a coach what a team does. Few say how often that kind of advice turned out to be right. A coach has minutes, not hours, so a confident wrong note is worse than no note.
+There's a scene in Moneyball that every data person remembers. The scouts argue about which players look like winners. Then Peter Brand walks in with the numbers.
+
+I'm an analytics engineer, and I play VALORANT. For my last hackathon project, [VLML](https://kennethadriann.github.io/vlml/), I built a data layer and let AI be Peter Brand.
+
+This time, one question kept bugging me: **how do you know Peter Brand is right?**
+
+Every scouting tool can tell a coach what a team does. Few tell you how often that kind of advice turned out to be true. A coach has minutes before a match, not hours. A confident wrong note is worse than no note.
+
+So I built a scout that grades its own homework.
+
+The name comes from `QUALIFY`, the SQL keyword that filters results after the math is done. That's the whole idea. Every insight has to qualify before a coach sees it. Say it like "sci-fi".
 
 ### What it does
-Pick an opponent, a map and a side. QTFY answers what a coach asks before a match:
+Pick an opponent, a map and a side. QTFY answers what a coach would ask:
 
-- **What do they do more than other teams?** Their strongest utility habits, on the map, from which spot and in how many rounds. Traps set before barriers drop count too.
-- **Where do their traps go, and where do we like to plant?** Side by side, per site.
-- **How do they stack sites?** Which early skill gives away that three or more defenders are on one site.
-- **Which way do their scans go?** Where Sova and Fade stand and the direction they usually aim.
+- **What do they do more than other teams?** Their strongest utility habits, on the map, with the spot and the number of rounds.
+- **Where do their traps go?** Right next to where we like to plant.
+- **How do they stack sites?** And which early skill gives it away.
+- **Which way do their scans go?** Where Sova and Fade stand, and where they usually aim.
 - **Who do they play now?** So nobody prepares for an agent they dropped.
-- **What can they read about us?** The same board pointed at Cloud9.
+- **What can they read about us?** Same board, pointed at Cloud9.
 
-Every habit shows its sample size, how other teams compare, and a plain confidence label: Sure, Fairly sure, or Don't lean on it.
+Every habit shows its sample size, how other teams compare, and one plain label: Sure, Fairly sure, or Don't lean on it.
 
-With the match data on the coach's own machine, QTFY goes deeper:
+With the match data on the coach's own machine, it goes deeper:
 
-- **Every round behind a habit:** opponent, round, time on the round timer, and what happened next (first blood, plant, round won).
-- **Plays they run together:** skills two or three players use within five seconds of each other.
-- **The sealed brief:** pick a past Cloud9 match, read the brief QTFY would have written from earlier games only, press Reveal, and watch each call turn right or wrong.
+- **Every round behind a habit.** Opponent, round, time on the clock, and what happened next.
+- **Plays they run together.** Skills that two or three players use within five seconds of each other.
+- **The sealed brief.** My favorite part. Pick a past Cloud9 match and read the brief QTFY would have written before it, using earlier games only. Then press Reveal and watch each call turn right or wrong.
 
 ### Does it work?
-We tested calls only on games played after the ones they were learned from.
+I didn't want to just say yes. So QTFY went back through 1,993 past team-games and made its calls using only the games played before each one.
 
-- "Sure" calls beat a generic scouting report 74% of the time and "Fairly sure" calls 59%, across 1,993 past team-games.
-- When QTFY said 64%, it happened 65% of the time.
-- The cut-offs for the labels were chosen on the same history, so expect real results to be slightly lower.
-- Stack signals came true 59% of the time, against the team's usual 40%. They fade by 30 seconds, and the app says so.
+- **"Sure" calls beat a generic scouting report 74% of the time.** "Fairly sure" calls did it 59% of the time. Beating it means our number landed closer to what happened than the average for other teams did.
+- **When QTFY said 64%, it happened 65% of the time.**
+- **Stack signals came true 59% of the time,** against a usual 40%. They fade by 30 seconds, and the app says so.
+
+One honest note: the label cut-offs were chosen on the same history, so expect real results to be slightly lower.
 
 ### How we built it
-GRID event feeds go into DuckDB, where every metric is defined once in SQL. A win-probability model, tested on whole series it never saw (AUC 0.83), measures what each skill is worth. A React app reads small aggregate files. Claude Code owned the data model and the statistics. JetBrains Junie built bounded pieces from written specs and reviewed the code. The fun part: we ran Junie from inside Claude Code. One script lets Claude Code hand Junie a spec, get back the diff and the cost, test it, and log the result.
+The data model is still the product. GRID's event feeds go into DuckDB, and every metric is defined once, in SQL. A win-probability model, tested on series it never saw (AUC 0.83), works out what each skill is worth. The app reads small summary files, so it's fast.
+
+Then there's the fun part: **I ran one AI agent from inside another.** I talk to Claude Code. Claude Code writes a spec, calls JetBrains Junie from the command line, gets the work back, tests it, and logs what it cost. Claude Code owned the data model and the statistics. Junie built the pieces and reviewed the code.
 
 ### Challenges
-Our first confidence labels were wrong. Habits marked "sure" appeared in 36% of rounds in older games but only 23% in newer ones, so we rebuilt the labels around forecasts tested on later matches. We were also missing most traps, because we only counted utility used after barriers drop.
+**Our first "sure" label was wrong.** Habits we marked as sure showed up in 36% of rounds in older games, but only 23% in newer ones. So the labels got thrown out and rebuilt around forecasts tested on later matches.
+
+**We were missing most of the traps.** We only counted utility used after barriers drop. Traps go down before that.
+
+**The data has limits.** It shows where a player used a skill, not where it landed. QTFY says so instead of guessing.
+
+### Accomplishments that we're proud of
+QTFY shows you when it was wrong. In the sealed brief, the misses sit right next to the hits.
 
 ### What we learned
-Some good stories did not survive testing, so we did not ship them as claims. "They leave this site open" turned out to be mostly the map, not the team. One team's utility is almost never measurably better than another's. And the data shows where a player used a skill, not where it landed, so QTFY never pretends to know.
+- **A good story isn't a finding.** "They always leave this site open" sounds great in a scouting report. It turned out to be mostly the map, not the team. So we don't claim it.
+- **Most teams' utility isn't special.** One team's version of a skill is almost never measurably better than another's. What differs is how often they use it, and where.
+- **Plain words are harder than charts.** "10 of 24 rounds" beats a heatmap when you have two minutes.
+- **The coach still decides.** QTFY's job is to say how much to trust each note.
 
 ### What's next
-Smoke landing spots, once estimates are checked against video. Player and patch filters, and an Operator view.
+Smoke landing spots, once the estimates are checked against video. Filters for players and patches. An Operator view.
+
+Every team has a tell. QTFY tells you which ones to trust.
 
 ### Built with
 Junie, Python, DuckDB, SQL, scikit-learn, TypeScript, React, Vite, GRID data
 
 ## Methodology (short)
-1. **Problem.** Coaches scrub hours of footage to find habits, and cannot tell a real habit from a lucky streak.
-2. **Compare with everyone else.** A habit counts only when a team does it more than other teams on the same map and side, in rounds where they had that agent.
-3. **Forecast, then test.** Each habit becomes a forecast from earlier games, pulled toward the league rate when there are few rounds. It is scored on the next match. The score sets the label.
-4. **Say what it is worth.** The change in win chance 10 seconds after a skill, compared with similar moments without it. If the effect is not clear, the app says "no real effect".
-5. **Say what is not known.** Landing spots are not in the data. What followed a skill is not proof the skill caused it.
+The question: is this a real habit, or a lucky streak?
 
-Data in the app: 40,530 rounds from 817 pro series, 2025 to 2026. Full detail, limits and failed tests: [METHODOLOGY.md](METHODOLOGY.md).
+1. **Compare with everyone else.** A habit only counts when a team does it more than other teams on the same map and side, in rounds where they had that agent.
+2. **Forecast, then test.** Each habit becomes a forecast built from earlier games. With only a few rounds, it's pulled toward what other teams do. Then it's scored on the next match, and that score sets the label.
+3. **Say what it's worth.** We measure the change in win chance 10 seconds after a skill, against similar moments without it. If the effect isn't clear, the app says so.
+4. **Say what we don't know.** Landing spots aren't in the data. And what happened after a skill isn't proof that the skill caused it.
+5. **Never lean on one game.** Nothing is published with fewer than two games behind it.
+
+The data in the app: 40,530 rounds from 817 pro series, 2025 to 2026. The full version, with the limits and the ideas that failed, is in [METHODOLOGY.md](METHODOLOGY.md).
 
 ## JetBrains tooling (short)
-**Junie CLI** was the build partner, and Claude Code was the one calling it, through `scripts/junie.sh`: 19 logged runs, $18.92 in total. It wrote the win-probability training module, the export layer with its data-license guard, the scout board, the sealed brief, the match-plan, rounds, combos, stacks and scans tiles, and most of the tests. As an independent reviewer it found real bugs in Claude Code's backtests and four more in the finished branch. Every run has its task, cost and outcome in [AI_WORKFLOW_LOG.md](AI_WORKFLOW_LOG.md).
+**Junie CLI was the builder and the critic, and Claude Code was the one calling it.** I never had to switch tools: a small script, `scripts/junie.sh`, lets Claude Code hand Junie a spec and get the work back.
+
+19 logged runs, $18.92 in total. Junie wrote the win-probability training module, the export with its data-license guard, most of the app's screens, and most of the tests.
+
+It was just as useful as a reviewer. It found real bugs in our backtests, four more in the finished branch, and six more in the final check. Every run is in [AI_WORKFLOW_LOG.md](AI_WORKFLOW_LOG.md) with its task, cost and outcome. The full story is in [AI_SHOWCASE.md](AI_SHOWCASE.md).
 
 ## Testing instructions for judges
 Open the demo link. It starts on a real opponent. Change team, map and side at the top; click any icon on the map for the detail. "Self-scout" shows Cloud9 the way an opponent would see it.

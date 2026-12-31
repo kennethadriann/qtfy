@@ -80,8 +80,6 @@ That last one is my favorite. Not because it's flattering. Because it's the hone
 
 Peter Brand didn't replace the scouts. Two AI agents didn't replace me either. They just made it a lot more worthwhile to ask good questions.
 
-## The Numbers
-
-19 Junie runs. 18 useful, one accidental. Three of them were code reviews, and those found some of the most important bugs.
+## See for Yourself
 
 Every task and outcome is in the [workflow log](AI_WORKFLOW_LOG.md). The full transcripts are in [junie-runs](junie-runs). Tool details are in [JetBrains Tooling](JETBRAINS_TOOLING.md).

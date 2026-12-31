@@ -105,7 +105,7 @@ The data in the app: 40,530 rounds from 817 pro series, 2025 to 2026. The full v
 ## JetBrains tooling (short)
 **Junie CLI was the builder and the critic, and Claude Code was the one calling it.** I never had to switch tools: a small script, `scripts/junie.sh`, lets Claude Code hand Junie a spec and get the work back.
 
-19 logged runs. Junie wrote the win-probability training module, the export with its data-license guard, most of the app's screens, and most of the tests.
+Junie wrote the win-probability training module, the export with its data-license guard, most of the app's screens, and most of the tests.
 
 It was just as useful as a reviewer. It found real bugs in our backtests, four more in the finished branch, and six more in the final check. Every run is in [AI_WORKFLOW_LOG.md](AI_WORKFLOW_LOG.md) with its task and outcome. The full story is in [AI_SHOWCASE.md](AI_SHOWCASE.md).
 

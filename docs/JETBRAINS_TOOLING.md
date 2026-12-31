@@ -40,7 +40,5 @@ Every run saves its task, session and changed files to the [workflow log](AI_WOR
 | `20261225-070724` | Wording and spelling cleanup before submission | Accepted |
 | `20261225-074359` | `--review` of everything added since the last review | 7 findings, 6 real and fixed |
 
-19 runs in total.
-
 ## What Junie added without being asked
 A forbidden-key license guard on every export write, stale-file cleanup, an extra `--sample` test, and an adaptation to the DuckDB 2.0 API change (`to_arrow_table`).

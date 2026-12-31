@@ -20,9 +20,10 @@ Deadline: Jan 12, 2027, 11:00am PT (Jan 13, 3:00am Manila). Requirements read fr
 
 **Elevator pitch:** VALORANT scouting that grades its own homework. QTFY shows coaches what an opponent does more than other teams, in how many rounds, and how often calls like it came true.
 
-## Text description
+# About the project
+Paste everything from "Inspiration" down to "Built with" into the Devpost box.
 
-### Inspiration
+## Inspiration
 There's a scene in Moneyball that every data person remembers. The scouts argue about which players look like winners. Then Peter Brand walks in with the numbers.
 
 I'm an analytics engineer, and I play VALORANT. For my last hackathon project, [VLML](https://kennethadriann.github.io/vlml/), I built a data layer and let AI be Peter Brand.
@@ -35,7 +36,7 @@ So I built a scout that grades its own homework.
 
 The name comes from `QUALIFY`, the SQL keyword that filters results after the math is done. That's the whole idea. Every insight has to qualify before a coach sees it. Say it like "sci-fi".
 
-### What it does
+## What it does
 Pick an opponent, a map and a side. QTFY answers what a coach would ask:
 
 - **What do they do more than other teams?** Their strongest utility habits, on the map, with the spot and the number of rounds.
@@ -53,8 +54,24 @@ With the match data on the coach's own machine, it goes deeper:
 - **Plays they run together.** Skills that two or three players use within five seconds of each other.
 - **The sealed brief.** My favorite part. Pick a past Cloud9 match and read the brief QTFY would have written before it, using earlier games only. Then press Reveal and watch each call turn right or wrong.
 
-### Does it work?
-I didn't want to just say yes. So QTFY went back through 1,993 past team-games and made its calls using only the games played before each one.
+In the public demo, these three run on made-up matches marked "Example", because the data license doesn't allow publishing match-level data. Everything else in the demo is real.
+
+## How we built it
+The data model is still the product. GRID's event feeds go into DuckDB, and every metric is defined once, in SQL. A win-probability model, tested on series it never saw (AUC 0.83), works out what each skill is worth. The app reads small summary files, so it's fast.
+
+Then there's the fun part: **I ran one AI agent from inside another.** I talk to Claude Code. Claude Code writes a spec, calls JetBrains Junie from the command line, gets the work back, tests it, and logs the result. Claude Code owned the data model and the statistics. Junie built the pieces and reviewed the code.
+
+## Challenges we ran into
+**Our first "sure" label was wrong.** Habits we marked as sure showed up in 36% of rounds in older games, but only 23% in newer ones. So the labels got thrown out and rebuilt around forecasts tested on later matches.
+
+**We were missing most of the traps.** We only counted utility used after barriers drop. Traps go down before that.
+
+**The data has limits.** It shows where a player used a skill, not where it landed. QTFY says so instead of guessing.
+
+## Accomplishments that we're proud of
+**QTFY shows you when it was wrong.** In the sealed brief, the misses sit right next to the hits.
+
+**And it checks out.** QTFY went back through 1,993 past team-games and made its calls using only the games played before each one.
 
 - **"Sure" calls beat a generic scouting report 74% of the time.** "Fairly sure" calls did it 59% of the time. Beating it means our number landed closer to what happened than the average for other teams did.
 - **When QTFY said 64%, it happened 65% of the time.**
@@ -62,34 +79,21 @@ I didn't want to just say yes. So QTFY went back through 1,993 past team-games a
 
 One honest note: the label cut-offs were chosen on the same history, so expect real results to be slightly lower.
 
-### How we built it
-The data model is still the product. GRID's event feeds go into DuckDB, and every metric is defined once, in SQL. A win-probability model, tested on series it never saw (AUC 0.83), works out what each skill is worth. The app reads small summary files, so it's fast.
-
-Then there's the fun part: **I ran one AI agent from inside another.** I talk to Claude Code. Claude Code writes a spec, calls JetBrains Junie from the command line, gets the work back, tests it, and logs the result. Claude Code owned the data model and the statistics. Junie built the pieces and reviewed the code.
-
-### Challenges
-**Our first "sure" label was wrong.** Habits we marked as sure showed up in 36% of rounds in older games, but only 23% in newer ones. So the labels got thrown out and rebuilt around forecasts tested on later matches.
-
-**We were missing most of the traps.** We only counted utility used after barriers drop. Traps go down before that.
-
-**The data has limits.** It shows where a player used a skill, not where it landed. QTFY says so instead of guessing.
-
-### Accomplishments that we're proud of
-QTFY shows you when it was wrong. In the sealed brief, the misses sit right next to the hits.
-
-### What we learned
+## What we learned
 - **A good story isn't a finding.** "They always leave this site open" sounds great in a scouting report. It turned out to be mostly the map, not the team. So we don't claim it.
 - **Most teams' utility isn't special.** One team's version of a skill is almost never measurably better than another's. What differs is how often they use it, and where.
 - **Plain words are harder than charts.** "10 of 24 rounds" beats a heatmap when you have two minutes.
 - **The coach still decides.** QTFY's job is to say how much to trust each note.
 
-### What's next
+## What's next for QTFY
 Smoke landing spots, once the estimates are checked against video. Filters for players and patches. An Operator view.
 
 Every team has a tell. QTFY tells you which ones to trust.
 
-### Built with
-Junie, Python, DuckDB, SQL, scikit-learn, TypeScript, React, Vite, GRID data
+# Built with
+Add each one as its own tag: junie, claude-code, python, duckdb, sql, scikit-learn, typescript, react, vite, vercel, grid
+
+# Everything else
 
 ## Methodology (short)
 The question: is this a real habit, or a lucky streak?

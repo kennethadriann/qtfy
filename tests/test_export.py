@@ -178,7 +178,7 @@ def test_top_insights_deterministic_tie_break():
 MART_COLS = [
     ("team_id", "VARCHAR"), ("team_name", "VARCHAR"), ("map", "VARCHAR"), ("side", "VARCHAR"),
     ("ability", "VARCHAR"), ("agent", "VARCHAR"), ("zone", "VARCHAR"),
-    ("rounds_played", "BIGINT"), ("rounds_with_cast", "BIGINT"), ("casts", "HUGEINT"),
+    ("rounds_played", "BIGINT"), ("games_played", "BIGINT"), ("rounds_with_cast", "BIGINT"), ("casts", "HUGEINT"),
     ("setup_share", "DOUBLE"), ("median_cast_s", "DOUBLE"),
     ("usage_rate", "DOUBLE"), ("forecast", "DOUBLE"), ("agent_recent", "BOOLEAN"), ("league_usage_rate", "DOUBLE"),
     ("usage_z", "DOUBLE"), ("league_impact", "DOUBLE"), ("league_impact_se", "DOUBLE"),
@@ -244,7 +244,7 @@ def build_synthetic(con) -> None:
 
     def m(**kw):
         d = dict(team_id="t1", team_name="Alpha", map="ascent", side="attacker", ability="dark-cover",
-                 agent="omen", zone="A Main", rounds_played=36, rounds_with_cast=18, casts=22, median_cast_s=12.0,
+                 agent="omen", zone="A Main", rounds_played=36, games_played=3, rounds_with_cast=18, casts=22, median_cast_s=12.0,
                  usage_rate=0.5, forecast=0.4512345, agent_recent=True, setup_share=0.0, league_usage_rate=0.2, usage_z=4.123456789,
                  league_impact=0.0141234, league_impact_se=0.004, league_rounds_with_cast=320,
                  raw_impact=0.02, raw_se=0.01, impact=0.015, impact_se=0.008, shrink_weight=0.3,
@@ -261,6 +261,7 @@ def build_synthetic(con) -> None:
           league_impact_confidence="maybe"),
         m(zone="Tiny", rounds_with_cast=2),                     # dropped: rounds_with_cast < 3
         m(zone="Short", rounds_played=7, rounds_with_cast=5),   # dropped: rounds_played < 8
+        m(zone="One game", games_played=1),                    # dropped: the agent was only played in one game
         m(map="district", zone="Out"),                          # dropped: map out of scope
         m(map="bind", ability="zero-point", agent="kayo", zone="Hookah", win_rate_without=None),
         m(team_id="t2", team_name="Bravo", zone="A Main", usage_rate=0.1, usage_z=-2.0,
@@ -482,3 +483,12 @@ def test_display_names_drop_feed_numbers_and_stay_unique():
     names = run.display_names([t("1", "MIBR (1)", "VCT"), t("2", "Echo", "VCT"), t("3", "Echo (2)", "Game Changers"),
                                t("4", "Gold", "Game Changers", 2025), t("5", "Gold", "Game Changers", 2026)])
     assert names == {"1": "MIBR", "2": "Echo", "3": "Echo (Game Changers)", "4": "Gold (2025)", "5": "Gold (2026)"}
+
+
+def test_nothing_published_rests_on_one_game(con, tmp_path):
+    run.export(con, tmp_path, min_team_rounds=1)
+    maps = {t["team_id"]: [m["map"] for m in t["maps"]] for t in _load(tmp_path / "index.json")["teams"]}
+    assert maps["t3"] == []                                   # one game on one map
+    assert sorted(maps["t1"]) == ["ascent", "bind"]           # three games on each
+    assert _load(tmp_path / "teams" / "t3.json")["maps"] == {}
+    assert "One game" not in (tmp_path / "teams" / "t1.json").read_text()

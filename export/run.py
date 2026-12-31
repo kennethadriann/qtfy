@@ -27,6 +27,7 @@ DEFAULT_OUT = ROOT / "app" / "public" / "data"
 
 MIN_CELL_ROUNDS_PLAYED = 8
 MIN_CELL_ROUNDS_WITH_CAST = 5
+MIN_GAMES = 2  # nothing published may rest on one game: that would be a match result (data license)
 FEATURED_MIN_ROUNDS = 200  # the landing view should rest on a well-sampled map
 SIDES = ("attacker", "defender")
 
@@ -254,7 +255,8 @@ def export(con, out: pathlib.Path, min_team_rounds: int = 100,
                count(*) FILTER (WHERE side = 'defender') AS defense_rounds,
                avg(won::INT) AS win_rate
         FROM fct_team_rounds tr JOIN ref_maps m ON m.map = tr.map AND m.in_scope
-        GROUP BY tr.team_id, tr.map ORDER BY tr.team_id, rounds DESC, tr.map"""):
+        GROUP BY tr.team_id, tr.map HAVING count(DISTINCT tr.game_id) >= ?
+        ORDER BY tr.team_id, rounds DESC, tr.map""", [MIN_GAMES]):
         if r["team_id"] in team_maps:
             team_maps[r.pop("team_id")].append(r)
 
@@ -267,9 +269,9 @@ def export(con, out: pathlib.Path, min_team_rounds: int = 100,
         FROM mart_utility_impact u JOIN ref_maps m ON m.map = u.map AND m.in_scope
         LEFT JOIN mart_what_next n ON (n.team_id, n.map, n.side, n.ability, n.zone)
                                     = (u.team_id, u.map, u.side, u.ability, u.zone)
-        WHERE u.rounds_played >= ? AND u.rounds_with_cast >= ?
+        WHERE u.rounds_played >= ? AND u.rounds_with_cast >= ? AND u.games_played >= ?
         ORDER BY u.team_id, u.map, u.side, u.ability, u.zone""",
-                   [MIN_CELL_ROUNDS_PLAYED, MIN_CELL_ROUNDS_WITH_CAST]):
+                   [MIN_CELL_ROUNDS_PLAYED, MIN_CELL_ROUNDS_WITH_CAST, MIN_GAMES]):
         if r["team_id"] in cells_by_team:
             cells_by_team[r["team_id"]].append(r)
 

@@ -6,9 +6,9 @@ Deadline: Jan 12, 2027, 11:00am PT (Jan 13, 3:00am Manila). Requirements read fr
 
 | Needed | Status |
 |---|---|
-| Category 1 (VAL/GC) selected on the form | Ken |
-| Public GitHub repo, MIT license showing in the About section | https://github.com/kennethadriann/qtfy (private; Ken makes it public) |
-| Working demo link, free to use until Feb 3, 2027 | https://qtfy.kennn.cc (locked to Ken's login; Ken unlocks it) |
+| Category 1 (VAL/GC) selected on the form | Choose on the form |
+| Public GitHub repo, MIT license showing in the About section | https://github.com/kennethadriann/qtfy |
+| Working demo link, free to use until Feb 3, 2027 | https://qtfy.kennn.cc |
 | YouTube video, public, under 3 minutes | Film ready (2:01); not uploaded yet |
 | Text description | Below |
 | Methodology write-up | Below (short), [METHODOLOGY.md](METHODOLOGY.md) (full) |
@@ -77,8 +77,6 @@ Data in the app: 40,530 rounds from 817 pro series, 2025 to 2026. Full detail, l
 
 ## JetBrains tooling (short)
 **Junie CLI** was the build partner, and Claude Code was the one calling it, through `scripts/junie.sh`: 19 logged runs, $18.92 in total. It wrote the win-probability training module, the export layer with its data-license guard, the scout board, the sealed brief, the match-plan, rounds, combos, stacks and scans tiles, and most of the tests. As an independent reviewer it found real bugs in Claude Code's backtests and four more in the finished branch. Every run has its task, cost and outcome in [AI_WORKFLOW_LOG.md](AI_WORKFLOW_LOG.md).
-
-_Ken: add PyCharm or DataGrip here only if you used them._
 
 ## Testing instructions for judges
 Open the demo link. It starts on a real opponent. Change team, map and side at the top; click any icon on the map for the detail. "Self-scout" shows Cloud9 the way an opponent would see it.

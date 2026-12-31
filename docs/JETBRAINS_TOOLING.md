@@ -34,8 +34,3 @@ Every logged run was started by Claude Code, which calls Junie as a tool, using 
 | | **Total (19 runs)** | **$18.92** | |
 
 **What Junie added beyond the spec:** a forbidden-key license guard on every export write, stale-file cleanup, an extra `--sample` test, and an adaptation to the DuckDB 2.0 API change (`to_arrow_table`).
-
-## IDEs
-| Tool | Used for |
-|---|---|
-| PyCharm / DataGrip | _To fill in: open `build/qtfy.duckdb` in DataGrip to browse marts; PyCharm for pipeline debugging._ |

@@ -23,7 +23,7 @@ Junie use is required and judged in this hackathon, so runs must do real work an
 
 Junie runs mostly on a Claude model here (see "Models" in the workflow log). Its review is a fresh context, not an independent kind of judgment: check its findings, and do not treat its agreement as proof.
 
-A one-line edit is not worth a run. Past runs cost $0.12 to $2.46.
+A one-line edit is not worth a run.
 
 ## 2. Write the task
 
@@ -51,4 +51,4 @@ scripts/junie.sh continue <session-id> "<fix>"   # follow up, keeps Junie's cont
 3. Verify each review finding against the code before acting on it.
 4. Small problem: fix it. Misread spec: use `continue`. Wrong approach: revert only Junie's changes.
 5. Replace `_pending review_` for that run in `docs/AI_WORKFLOW_LOG.md` with accepted, fixed or reverted, and why. Add the run to the table in `docs/JETBRAINS_TOOLING.md`.
-6. Tell the user what Junie did, what you changed afterwards, and the cost.
+6. Tell the user what Junie did and what you changed afterwards.

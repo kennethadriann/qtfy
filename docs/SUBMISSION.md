@@ -65,7 +65,7 @@ One honest note: the label cut-offs were chosen on the same history, so expect r
 ### How we built it
 The data model is still the product. GRID's event feeds go into DuckDB, and every metric is defined once, in SQL. A win-probability model, tested on series it never saw (AUC 0.83), works out what each skill is worth. The app reads small summary files, so it's fast.
 
-Then there's the fun part: **I ran one AI agent from inside another.** I talk to Claude Code. Claude Code writes a spec, calls JetBrains Junie from the command line, gets the work back, tests it, and logs what it cost. Claude Code owned the data model and the statistics. Junie built the pieces and reviewed the code.
+Then there's the fun part: **I ran one AI agent from inside another.** I talk to Claude Code. Claude Code writes a spec, calls JetBrains Junie from the command line, gets the work back, tests it, and logs the result. Claude Code owned the data model and the statistics. Junie built the pieces and reviewed the code.
 
 ### Challenges
 **Our first "sure" label was wrong.** Habits we marked as sure showed up in 36% of rounds in older games, but only 23% in newer ones. So the labels got thrown out and rebuilt around forecasts tested on later matches.
@@ -105,9 +105,9 @@ The data in the app: 40,530 rounds from 817 pro series, 2025 to 2026. The full v
 ## JetBrains tooling (short)
 **Junie CLI was the builder and the critic, and Claude Code was the one calling it.** I never had to switch tools: a small script, `scripts/junie.sh`, lets Claude Code hand Junie a spec and get the work back.
 
-19 logged runs, $18.92 in total. Junie wrote the win-probability training module, the export with its data-license guard, most of the app's screens, and most of the tests.
+19 logged runs. Junie wrote the win-probability training module, the export with its data-license guard, most of the app's screens, and most of the tests.
 
-It was just as useful as a reviewer. It found real bugs in our backtests, four more in the finished branch, and six more in the final check. Every run is in [AI_WORKFLOW_LOG.md](AI_WORKFLOW_LOG.md) with its task, cost and outcome. The full story is in [AI_SHOWCASE.md](AI_SHOWCASE.md).
+It was just as useful as a reviewer. It found real bugs in our backtests, four more in the finished branch, and six more in the final check. Every run is in [AI_WORKFLOW_LOG.md](AI_WORKFLOW_LOG.md) with its task and outcome. The full story is in [AI_SHOWCASE.md](AI_SHOWCASE.md).
 
 ## Testing instructions for judges
 Open the demo link. It starts on a real opponent. Change team, map and side at the top; click any icon on the map for the detail. "Self-scout" shows Cloud9 the way an opponent would see it.

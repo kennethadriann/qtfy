@@ -30,17 +30,16 @@ junie ${auth[@]+"${auth[@]}"} ${extra[@]+"${extra[@]}"} --skip-update-check --pr
   --output-format=json --json-output-file="docs/junie-runs/$ts.json" \
   --task "$1" 2>&1 | tee "$log"
 
-# Append session id, files changed and cost from Junie's JSON output to the workflow log.
+# Append session id and files changed from Junie's JSON output to the workflow log.
 python3 - "docs/junie-runs/$ts.json" >> docs/AI_WORKFLOW_LOG.md <<'PY' || true
 import ast, json, sys
 d = json.load(open(sys.argv[1]))
 u = d.get("llmUsage") or []
 if isinstance(u, str):
     u = ast.literal_eval(u)
-cost = sum(float(m.get("cost") or 0) for m in u)
 models = ", ".join(sorted({m.get("model", "?") for m in u}))
 files = [c.get("afterRelativePath") or c.get("beforeRelativePath") or c.get("path") or "?" if isinstance(c, dict) else str(c)
          for c in d.get("changes") or []]
-print(f"**Session:** `{d.get('sessionId')}` · **Models:** {models} · **Cost:** ${cost:.2f}")
+print(f"**Session:** `{d.get('sessionId')}` · **Models:** {models}")
 print(f"**Files changed by Junie:** {', '.join(files) or 'none'}")
 PY

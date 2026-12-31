@@ -19,14 +19,14 @@ That's it. That's the hack.
 ```
 Me  ->  Claude Code  ->  scripts/junie.sh  ->  Junie CLI (no window, JSON output)
              ^                                        |
-             +---- diff, test results, cost, log -----+
+             +------- diff, test results, log --------+
 ```
 
 Junie has a command line version. Claude Code can use a command line. Once you notice that, one agent is just another tool the other one can call.
 
 Two small files make it work:
 
-- **[`scripts/junie.sh`](../scripts/junie.sh)** is about 45 lines. It has three modes: build something, review something without touching it, or continue an earlier session. Every run saves the task, the session, the cost and the changed files to a log.
+- **[`scripts/junie.sh`](../scripts/junie.sh)** is about 45 lines. It has three modes: build something, review something without touching it, or continue an earlier session. Every run saves the task, the session and the changed files to a log.
 - **[A `/junie` command](junie-skill.md)** tells Claude Code what to hand over, how to write the spec, and what to do when the work comes back. Read the diff. Run the tests. Never just accept it.
 
 It started with me typing "remember to utilize junie". Then I asked for a command instead. Now it's one word.
@@ -67,7 +67,7 @@ That last one is my favorite. Not because it's flattering. Because it's the hone
 
 - **Specs without a picture.** Junie's screens matched the spec and passed the tests. Some still looked wrong: odd gaps, the same advice under every row. Now every screen gets opened in a browser.
 - **Specs without limits.** The first export was correct. It was also 78 MB. Nobody had said how big it could be.
-- **One accidental run.** Claude Code launched Junie by mistake while testing the script. It cost $0.18, and it's in the log.
+- **One accidental run.** Claude Code launched Junie by mistake while testing the script. It changed nothing, and it's in the log.
 
 ## What I Learned
 
@@ -82,8 +82,6 @@ Peter Brand didn't replace the scouts. Two AI agents didn't replace me either. T
 
 ## The Numbers
 
-19 Junie runs. $18.92 in total. 18 useful, one accidental.
-
-The three code reviews cost $4.50 together. Best money I spent on this project.
+19 Junie runs. 18 useful, one accidental. Three of them were code reviews, and those found some of the most important bugs.
 
 Every task and outcome is in the [workflow log](AI_WORKFLOW_LOG.md). The full transcripts are in [junie-runs](junie-runs). Tool details are in [JetBrains Tooling](JETBRAINS_TOOLING.md).

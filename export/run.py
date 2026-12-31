@@ -49,7 +49,7 @@ TEAM_CELL_FIELDS = [
 ]
 LEAGUE_FIELDS = [
     "ability", "agent", "zone", "league_impact", "league_impact_se",
-    "league_rounds_with_cast", "league_usage_rate", "league_impact_confidence",
+    "league_rounds_with_cast", "league_impact_confidence",
 ]
 FORBIDDEN_KEYS = {"event_id", "game_id", "round_num", "series_id", "player_id", "occurred_at"}
 
@@ -333,7 +333,6 @@ def export(con, out: pathlib.Path, min_team_rounds: int = 100,
                any_value(u.league_impact) AS league_impact,
                any_value(u.league_impact_se) AS league_impact_se,
                any_value(u.league_rounds_with_cast) AS league_rounds_with_cast,
-               any_value(u.league_usage_rate) AS league_usage_rate,
                any_value(u.league_impact_confidence) AS league_impact_confidence
         FROM mart_utility_impact u JOIN ref_maps m ON m.map = u.map AND m.in_scope
         WHERE u.zone <> 'ALL'

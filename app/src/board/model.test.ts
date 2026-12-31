@@ -19,7 +19,7 @@ function cell(p: Partial<Cell> & Pick<Cell, "ability" | "zone">): Cell {
 function lg(p: Partial<LeagueCell> & Pick<LeagueCell, "ability" | "zone">): LeagueCell {
   return {
     agent: "omen", league_impact: null, league_impact_se: null,
-    league_rounds_with_cast: 300, league_usage_rate: 0.3, league_impact_confidence: "solid", ...p,
+    league_rounds_with_cast: 300, league_impact_confidence: "solid", ...p,
   };
 }
 function insight(ability: string, zone: string, confidence: Insight["confidence"], action = "Do this"): Insight {

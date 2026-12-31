@@ -42,7 +42,7 @@ export interface Cell {
 export interface LeagueCell {
   ability: string; agent: string; zone: string;
   league_impact: number | null; league_impact_se: number | null;
-  league_rounds_with_cast: number; league_usage_rate: number; league_impact_confidence: Conf;
+  league_rounds_with_cast: number; league_impact_confidence: Conf;
 }
 export type Who = "them" | "self";
 export interface Worth {

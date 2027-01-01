@@ -141,9 +141,19 @@ Junie wrote the win-probability training module, the export with its data-licens
 It was just as useful as a reviewer. It found real bugs in our backtests, four more in the finished branch, and six more in the final check. Every run is in [AI_WORKFLOW_LOG.md](AI_WORKFLOW_LOG.md) with its task and outcome. The full story is in [AI_SHOWCASE.md](AI_SHOWCASE.md).
 
 ## Testing instructions for judges
-Open the demo link. It starts on a real opponent. Change team, map and side at the top; click any icon on the map for the detail. "Self-scout" shows Cloud9 the way an opponent would see it.
+No login needed. Open https://qtfy.kennn.cc
 
-The video also shows round lists, combos, rounds to watch and the sealed brief on real matches. Match-level data cannot be published under the data license, so in the hosted demo those views run on made-up matches, marked "Example". Everything else in the demo is real. To see them with real matches, follow "Rebuild from the source data" in the README with the public GRID starter data.
+1. It opens on a real opponent: Sentinels, defending Lotus. "Know these first" shows their strongest habits and what to do about each one.
+2. Click any agent icon on the map. The black panel below the map shows the numbers behind that habit.
+3. Keep scrolling: where their traps go, who they play now, their usual scans, and how they stack sites.
+4. Scroll back up and change the team, the map, or Attack/Defense. (Site stacks only show on Defense.)
+5. Open "Sealed brief". Read the calls, then press Reveal to see which ones were right and wrong.
+6. Open "Self-scout" to see Cloud9 the way an opponent would.
+7. Open "Method" to see how every call gets tested, and what our own tests proved wrong.
+
+Anything marked "Example" uses made-up matches: the sealed brief, round lists, combos and rounds to watch. The data license doesn't allow publishing match-level data. Everything else is real.
+
+To see those views with real matches, follow "Rebuild from the source data" in the README, then run "make app": https://github.com/kennethadriann/qtfy
 
 ## Video
 File: `qtfy-launch.mp4`, 2:01, 1080p, with voice and sound. Upload `qtfy-launch.srt` next to it for captions. All app footage is the real app.

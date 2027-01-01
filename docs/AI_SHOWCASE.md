@@ -2,13 +2,13 @@
 
 *My entry for the Best AI-Powered Workflow Story bonus prize.*
 
-For my last hackathon project, [VLML](https://kennethadriann.github.io/vlml/), I wrote about Peter Brand, the analyst from Moneyball. My pitch was simple: build the data layer, then let the best AI available be Peter Brand.
+The best code review on this project was one AI telling another AI that its math was wrong.
 
-This time I had a different problem. I had two AI agents and one of me.
+It was right, too.
 
-**JetBrains Junie** and **Claude Code** can both write code. So who does what? And who checks the work?
+I didn't plan it that way. I had two agents, **JetBrains Junie** and **Claude Code**, and one of me. Both can write code. So who does what? And who checks the work?
 
-My answer: give them different jobs. Then let one run the other.
+Most people pick one. I made one the other's boss.
 
 ## The Hack
 
@@ -17,69 +17,95 @@ I talk to Claude Code. Claude Code runs Junie.
 That's it. That's the hack.
 
 ```
-Me  ->  Claude Code  ->  scripts/junie.sh  ->  Junie CLI (no window, JSON output)
-             ^                                        |
-             +------- diff, test results, log --------+
+Me  ->  Claude Code  ->  scripts/junie.sh  ->  Junie CLI
+             ^                                    |
+             +----- changes, tests, log ----------+
 ```
 
-Junie has a command line version. Claude Code can use a command line. Once you notice that, one agent is just another tool the other one can call.
+Junie has a command line version. Claude Code can use a command line. Once you notice that, you stop seeing two tools. You see a team, and one of them can delegate.
 
 Two small files make it work:
 
-- **[`scripts/junie.sh`](../scripts/junie.sh)** is about 45 lines. It has three modes: build something, review something without touching it, or continue an earlier session. Every run saves the task, the session and the changed files to a log.
-- **[A `/junie` command](junie-skill.md)** tells Claude Code what to hand over, how to write the spec, and what to do when the work comes back. Read the diff. Run the tests. Never just accept it.
+- **[`scripts/junie.sh`](../scripts/junie.sh)**, a short script with three modes: build this, review this, or pick up where you left off. Every run gets logged.
+- **[A `/junie` command](junie-skill.md)** that tells Claude Code what to hand over, how to write the spec, and the rule that matters most: never just accept what comes back.
 
-It started with me typing "remember to utilize junie". Then I asked for a command instead. Now it's one word.
+It started with me typing "remember to utilize junie". Now it's one word.
 
 ## The Team
 
-| Who | Job |
-|---|---|
-| **Me** | What to build, what a coach needs, what looks right, every yes and no |
-| **Claude Code** | Data model, metric definitions, statistics, specs, checking every change |
-| **Junie** | Building from specs, writing tests, reviewing code |
+In my [last hackathon post](https://kennethadriann.github.io/vlml/), AI was Peter Brand, the analyst from Moneyball. This time Peter Brand got a colleague.
 
-My job was mostly to have opinions. I sent the design back more than once. One version looked AI-generated. The next was clean but boring. No test catches that.
+- **Claude Code is the analyst.** Data model, statistics, specs, and checking every change.
+- **Junie is the builder and the auditor.** It built most of the screens and tests. Then it reviewed the analyst's work.
+- **I'm the one who has to say yes.** What to build, what a coach needs, what looks right.
 
-## How a Task Moves
+Don't underrate that last job. I sent the design back because it looked AI-generated. The next one was clean, and boring. One cut of the demo video was missing the actual demo. Every test was passing. No test catches that.
 
-1. Claude Code writes a spec: which files, which rules, and what "done" means.
-2. The script sends it to Junie and logs the run.
-3. Junie builds it, runs the tests, and says what it couldn't verify.
-4. Claude Code reads the diff, runs it on the real data, and opens it in a browser.
-5. The result goes in the log: accepted, fixed, or no change, and why.
+## The Day Junie Audited the Math
 
-One rule never moved: **Junie doesn't see the match data.** The data license is strict, so [`AGENTS.md`](../AGENTS.md) lists what's off limits and Junie tests on made-up data. That sounds like a limitation. It gave us better tests.
+QTFY is a VALORANT scouting tool with one promise: it tests its own advice. So if the tests are wrong, there is no product.
 
-## The Moments That Mattered
+Claude Code wrote those tests. I could have asked Claude Code if they were good. It's a bit like asking a student to grade their own exam.
 
-**Junie caught bugs in Claude Code's statistics.** QTFY's whole pitch is that it tests its own advice. So if the tests are wrong, there is no pitch. I had Junie review them cold. It found real bugs, and a second run fixed them.
+So Junie got the job. It came back with real bugs:
 
-**Junie added a guard nobody asked for.** While building the export, it wrote a check that refuses to save any file with match-level fields in it. That guard still runs on every export.
+- In one part of the tests, results from the "unseen" matches were leaking into the averages. **A few answers had slipped into the exam.**
+- Missing results were being counted as zeros.
+- The "other teams" number in the test didn't match the one in the app.
 
-**Junie did the final review.** It came back with seven findings. Claude Code checked each one against the real data. Six were real, and we fixed them. The seventh needed a case that shows up in none of 1,095,335 rows. And while checking, Claude Code found one of the six mistakes in a second place.
+Then Claude Code checked the checker. Junie had said the tests gave the same result every time. They didn't: run them twice, and three numbers moved.
 
-**Then both of them missed one.** Right before making this repo public, I asked Claude Code for one more check. It turned out 253 of our 1,028 map entries came from a single game, which is basically a match result. Two agents, three reviews and a full test suite had all walked past it. Now nothing is published with fewer than two games behind it, and there's a test for that.
+So it all went back to Junie to fix, and we ran everything again.
 
-That last one is my favorite. Not because it's flattering. Because it's the honest version of working with AI.
+**QTFY still failed.** The habits it was so sure about showed up a lot less often in newer matches.
 
-## What Didn't Work
+That was the best bad news of the project. Before the audit, a failure could have been a bug. After it, we knew the failure was real. So the confidence labels got thrown out and rebuilt, and that became the heart of QTFY.
 
-- **Specs without a picture.** Junie's screens matched the spec and passed the tests. Some still looked wrong: odd gaps, the same advice under every row. Now every screen gets opened in a browser.
-- **Specs without limits.** The first export was correct. It was also 78 MB. Nobody had said how big it could be.
-- **One accidental run.** Claude Code launched Junie by mistake while testing the script. It changed nothing, and it's in the log.
+No audit, no product.
+
+## The Guard Nobody Asked For
+
+The match data comes with a strict license. Publish match-level data and you're disqualified.
+
+So Junie never sees it. [`AGENTS.md`](../AGENTS.md) lists what's off limits, and Junie tests on made-up data.
+
+Then, while building the export, Junie added something that wasn't in the spec: a check that refuses to save any file with match-level fields in it. It wasn't allowed to see the data, and it still put a lock on the door.
+
+That check still runs on every export.
+
+## The One They Both Missed
+
+At the end, Junie reviewed everything one more time. Most of its findings were real, and we fixed them. While checking one, Claude Code found the same mistake in a second place. The auditor and the analyst, catching each other again.
+
+Everything passed. Everybody was happy. I was about to make the repo public.
+
+So I asked one more time: are we good?
+
+We weren't. **253 of our 1,028 map entries came from a single game.** That's not a habit. That's basically a match result, in a project that isn't allowed to publish match results.
+
+Two agents, every review and the whole test suite had walked right past it. Now nothing ships with fewer than two games behind it, and there's a test to keep it that way.
+
+That's my favorite moment, because it's the honest version of working with AI. The agents were great. Somebody still had to ask.
+
+## What Went Wrong
+
+- **We forgot to say how big.** Junie built the first export exactly to spec. It was 78 MB. Correct, and useless on the web.
+- **We described a screen and never looked at it.** Junie couldn't open a browser, so screens passed every test with holes in the layout. Now Claude Code opens each one.
+- **The boss pressed the wrong button.** Claude Code was testing the script and sent Junie a real task by accident: "continue abc". Junie changed nothing and asked what it meant. Honestly, the most professional moment in the whole log.
 
 ## What I Learned
 
-- **Give agents roles, not just tasks.** Builder, checker, decision-maker. It's the same reason teams have code review.
-- **A second agent is a fresh pair of eyes, not a second opinion.** Junie ran partly on Claude models here. It catches what the first agent stopped seeing, but the two agreeing isn't proof.
-- **One task per run.** Name the files. Say what not to touch. Say how big is too big.
-- **Write the words first, then ask for the screen.** The best Junie runs came after the logic and the sentences were already done.
-- **Log everything, especially the bad runs.** It's the only reason I can write this page without guessing.
-- **Someone still has to ask "are we sure?"** That's the human's job.
+- **Give agents roles, not just tasks.** Builder, checker, decision-maker. There's a reason teams don't let you approve your own pull request.
+- **Never let an agent grade its own exam.** Get a fresh pair of eyes. But two agents agreeing isn't proof: Junie ran partly on Claude models here, so they can share blind spots.
+- **The spec is the work.** One task. Name the files. Say what not to touch. Say how big is too big.
+- **Rules make better work.** Hiding the real data from Junie sounded like a limitation. It gave us a test suite anyone can run.
+- **Log the bad runs too.** They're the best part of this page.
+- **Ask "are we sure?" one more time than feels necessary.** That one's still a human job.
 
-Peter Brand didn't replace the scouts. Two AI agents didn't replace me either. They just made it a lot more worthwhile to ask good questions.
+Peter Brand didn't replace the scouts. Two agents didn't replace me either. They did the building, the checking, and the arguing.
+
+**I just had to keep asking good questions.**
 
 ## See for Yourself
 
-Every task and outcome is in the [workflow log](AI_WORKFLOW_LOG.md). The full transcripts are in [junie-runs](junie-runs). Tool details are in [JetBrains Tooling](JETBRAINS_TOOLING.md).
+It's all there, bad runs included: the [workflow log](AI_WORKFLOW_LOG.md), the [full transcripts](junie-runs), and the [JetBrains tooling notes](JETBRAINS_TOOLING.md).

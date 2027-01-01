@@ -24,71 +24,98 @@ Deadline: Jan 12, 2027, 11:00am PT (Jan 13, 3:00am Manila). Requirements read fr
 Paste everything from "Inspiration" down to "Built with" into the Devpost box.
 
 ## Inspiration
-There's a scene in Moneyball that every data person remembers. The scouts argue about which players look like winners. Then Peter Brand walks in with the numbers.
+There's a scene in Moneyball that every data person remembers. The scouts argue about which players *look* like winners. Then Peter Brand walks in with the numbers.
 
-I'm an analytics engineer, and I play VALORANT. For my last hackathon project, [VLML](https://kennethadriann.github.io/vlml/), I built a data layer and let AI be Peter Brand.
+For my last hackathon project, [VLML](https://kennethadriann.github.io/vlml/), I built the data layer and let AI be Peter Brand. I'm an analytics engineer and I play VALORANT, so that was my dream project.
 
-This time, one question kept bugging me: **how do you know Peter Brand is right?**
+But one question kept bugging me.
 
-Every scouting tool can tell a coach what a team does. Few tell you how often that kind of advice turned out to be true. A coach has minutes before a match, not hours. A confident wrong note is worse than no note.
+**What if Peter Brand is wrong?**
 
-So I built a scout that grades its own homework.
+He walks in, he has a laptop, he sounds sure. So does every scouting report. "They love this setup." "They always stack A." Says who? Out of how many rounds? And the last ten times somebody said that, did it happen?
 
-The name comes from `QUALIFY`, the SQL keyword that filters results after the math is done. That's the whole idea. Every insight has to qualify before a coach sees it. Say it like "sci-fi".
+Nobody keeps score.
+
+A coach has minutes before a match, not hours. No note is better than a confident wrong one.
+
+So I didn't build a smarter Peter Brand. **I built one that has to show his track record.**
+
+The name comes from `QUALIFY`, the SQL keyword that filters results after the math is done. That's the whole idea: every insight has to qualify before a coach sees it. Say it like "sci-fi".
 
 ## What it does
-Pick an opponent, a map and a side. QTFY answers what a coach would ask:
+Pick an opponent, a map and a side. Here's a real one: Sentinels, defending Lotus.
 
-- **What do they do more than other teams?** Their strongest utility habits, on the map, with the spot and the number of rounds.
-- **Where do their traps go?** Right next to where we like to plant.
-- **How do they stack sites?** And which early skill gives it away.
-- **Which way do their scans go?** Where Sova and Fade stand, and where they usually aim.
+> Vyse puts Razorvine down from C Bend in **53 of 137 rounds**. That's 39%. Other teams: 14%. **Sure.**
+> *Look for Razorvine from C Bend before you commit.*
+
+That's the product. What they do, how often, compared with everyone else, how much to trust it, and what to do about it. No heatmap to decode.
+
+The same board answers the rest of the questions a coach would ask:
+
+- **Where do their traps go?** Shown next to where Cloud9 likes to plant.
+- **When are they stacking?** When Raze throws Paint Shells early from A Main, Sentinels had three or more players on A in 16 of 19 rounds. Usually it's 38%.
+- **Which way do they scan?** Where Sova and Fade stand, and where they usually aim.
 - **Who do they play now?** So nobody prepares for an agent they dropped.
-- **What can they read about us?** Same board, pointed at Cloud9.
+- **What can they read about us?** Same board, pointed at Cloud9. This one stings a little. It's supposed to.
 
-Every habit shows its sample size, how other teams compare, and one plain label: Sure, Fairly sure, or Don't lean on it.
+Then there's my favorite part: **the sealed brief.**
 
-With the match data on the coach's own machine, it goes deeper:
+Pick a past Cloud9 match. QTFY writes the brief it would have given you that morning, using only earlier games. You read the calls. You press Reveal. Each one turns right or wrong, right in front of you.
 
-- **Every round behind a habit.** Opponent, round, time on the clock, and what happened next.
-- **Plays they run together.** Skills that two or three players use within five seconds of each other.
-- **The sealed brief.** My favorite part. Pick a past Cloud9 match and read the brief QTFY would have written before it, using earlier games only. Then press Reveal and watch each call turn right or wrong.
+Most tools show you their best guess. This one shows you its report card.
 
-In the public demo, these three run on made-up matches marked "Example", because the data license doesn't allow publishing match-level data. Everything else in the demo is real.
+With the match data on the coach's own machine, you can also open any number and see every round behind it, plus the skills players use together within five seconds of each other. In the public demo, those views and the sealed brief use made-up matches marked "Example", because the data license doesn't allow publishing match-level data. The rest of the demo is real.
 
 ## How we built it
-The data model is still the product. GRID's event feeds go into DuckDB, and every metric is defined once, in SQL. A win-probability model, tested on series it never saw (AUC 0.83), works out what each skill is worth. The app reads small summary files, so it's fast.
+Last time I said the data model is the product. I still believe that.
 
-Then there's the fun part: **I ran one AI agent from inside another.** I talk to Claude Code. Claude Code writes a spec, calls JetBrains Junie from the command line, gets the work back, tests it, and logs the result. Claude Code owned the data model and the statistics. Junie built the pieces and reviewed the code.
+**The data.** GRID's event feeds go into DuckDB: 40,530 pro rounds and about 1.4 million skills used. Every metric is defined once, in SQL. If a number shows up in two places, it's the same number.
+
+**The value of a skill.** At any moment in a round, a model estimates who's likely to win. So we can ask: after this skill, did their chances go up more than in similar moments without it? That matters, because retake utility always looks bad. Those rounds were already being lost.
+
+**The words.** No chatbot writes the advice. Every sentence comes from a fixed template filled with real numbers. In VLML, I argued that conversation beats a dashboard. For exploring, I still think so. But minutes before a match, a coach needs the same question to get the same answer every time.
+
+**The team.** Me and two AI agents, and **one of them ran the other.** I talk to Claude Code. Claude Code writes a spec, calls JetBrains Junie from the command line, gets the work back, tests it, and logs the result. Claude Code owned the data model and the statistics. Junie built most of the screens and tests, then reviewed the code and found real bugs in the statistics.
+
+Peter Brand got an intern. Then the intern started correcting his math.
 
 ## Challenges we ran into
-**Our first "sure" label was wrong.** Habits we marked as sure showed up in 36% of rounds in older games, but only 23% in newer ones. So the labels got thrown out and rebuilt around forecasts tested on later matches.
+**QTFY failed its own test.**
 
-**We were missing most of the traps.** We only counted utility used after barriers drop. Traps go down before that.
+The first version had a confident label for its strongest habits. It looked great. Then we hid the newer games and checked.
 
-**The data has limits.** It shows where a player used a skill, not where it landed. QTFY says so instead of guessing.
+In the newer games, those habits showed up **a lot less often** than we'd promised.
+
+The habits were real. The confidence wasn't. I had built exactly the thing I was complaining about.
+
+So I threw the labels out and we started over. Now QTFY has to call a habit before the match, using only earlier games, and then see if it was right. "Sure" has to be earned.
+
+**We were missing most of the traps.** We only counted skills used after the round starts. But 89% of Trapwires go down before that. A scouting tool that can't see traps is not a scouting tool. Fixed.
+
+**The data doesn't know where a smoke lands.** It knows where the player stood and where they aimed. We could have guessed and drawn a nice circle on the map. Instead, QTFY says "from", and tells you what it doesn't know.
 
 ## Accomplishments that we're proud of
-**QTFY shows you when it was wrong.** In the sealed brief, the misses sit right next to the hits.
+**It keeps score.** QTFY went back through two seasons of pro matches. Before each one, it wrote down what it expected, using only earlier games. Then it checked what really happened. That's how a habit earns the word "Sure". The full results are in the [methodology](https://github.com/kennethadriann/qtfy/blob/main/docs/METHODOLOGY.md).
 
-**And it checks out.** QTFY went back through 1,993 past team-games and made its calls using only the games played before each one.
+**The misses are on the screen.** In the sealed brief, wrong calls sit right next to the right ones. That's the part I'm proudest of.
 
-- **"Sure" calls beat a generic scouting report 74% of the time.** "Fairly sure" calls did it 59% of the time. Beating it means our number landed closer to what happened than the average for other teams did.
-- **When QTFY said 64%, it happened 65% of the time.**
-- **Stack signals came true 59% of the time,** against a usual 40%. They fade by 30 seconds, and the app says so.
-
-One honest note: the label cut-offs were chosen on the same history, so expect real results to be slightly lower.
+**It fits in a coach's two minutes.** About 1.4 million skills used, boiled down to a few habits, each with what to do about it.
 
 ## What we learned
-- **A good story isn't a finding.** "They always leave this site open" sounds great in a scouting report. It turned out to be mostly the map, not the team. So we don't claim it.
-- **Most teams' utility isn't special.** One team's version of a skill is almost never measurably better than another's. What differs is how often they use it, and where.
-- **Plain words are harder than charts.** "10 of 24 rounds" beats a heatmap when you have two minutes.
-- **The coach still decides.** QTFY's job is to say how much to trust each note.
+- **A good story isn't a finding.** "They always leave this site open" sounds amazing in a scouting report. Then we checked. It's mostly the map, not the team. So we don't claim it.
+- **Nobody's utility is magic.** One team's version of a skill is almost never measurably better than another's. What gives a team away is how often they use it, and from where.
+- **"No clear effect" is an answer.** Most habits don't swing rounds on their own. Saying so makes the ones that do worth listening to.
+- **Plain words are harder than charts.** "53 of 137 rounds" beats a heatmap when you have two minutes.
+- **The right person still matters.** Peter Brand didn't replace the scouts, and QTFY doesn't replace the coach. It tells them which notes to trust. They decide what to do.
 
 ## What's next for QTFY
-Smoke landing spots, once the estimates are checked against video. Filters for players and patches. An Operator view.
+- **Smoke landing spots.** The early estimates look promising. They ship when they've been checked against video, not before.
+- **Filters for players and patches.** Teams change. The scouting should keep up.
+- **An Operator view.** Because everyone wants to know where the Op is.
 
-Every team has a tell. QTFY tells you which ones to trust.
+Same rule for all of them: qualify first, then show the coach.
+
+**Every team has a tell. QTFY tells you which ones to trust.**
 
 # Built with
 Add each one as its own tag: junie, claude-code, python, duckdb, sql, scikit-learn, typescript, react, vite, vercel, grid
